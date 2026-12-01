@@ -856,8 +856,20 @@ namespace Flashpi\Types;
  *     previousSecretExpiresInHours?: int,
  * }
  * @phpstan-type SendDocumentEmail array{}
+ * @phpstan-type SriEnvironmentStatus array{
+ *     status: SriEnvironmentStatusStatus,
+ *     since: string|null,
+ *     checkedAt: string|null,
+ *     latencyMs: int|null,
+ * }
+ * @phpstan-type SriEnvironmentStatusStatus 'operational'|'degraded'|'outage'|'unknown'
+ * @phpstan-type SriStatus array{
+ *     test: SriEnvironmentStatus,
+ *     production: SriEnvironmentStatus,
+ * }
  * @phpstan-type Status array{
  *     status: StatusStatus,
+ *     sri: SriStatus,
  * }
  * @phpstan-type StatusStatus 'operational'
  * @phpstan-type SupportingDocument array{
