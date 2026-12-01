@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.3](https://github.com/flashpi1/flashpi-php/compare/v0.3.2...v0.3.3) (2026-12-01)
+
+
+### Bug fixes
+
+* **types:** add the billing error codes insufficient_credits and credits_frozen ([565f05a](https://github.com/flashpi1/flashpi-php/commit/565f05afa4045f64f66accdd2747a3a6daa06a7c))
+* **types:** add the billing error codes insufficient_credits and credits_frozen ([fb4dcec](https://github.com/flashpi1/flashpi-php/commit/fb4dcec3de2f51a3c7c8717c468fe492a6619ede))
+
 ## [0.3.2](https://github.com/flashpi1/flashpi-php/compare/v0.3.1...v0.3.2) (2026-12-01)
 
 
