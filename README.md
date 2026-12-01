@@ -396,6 +396,11 @@ foreach ($flashpi->issuers->establishments->list($completed['issuer']['id']) as 
 El `file` puede ser el contenido del .p12 como texto, un stream abierto para lectura
 (`fopen('firma.p12', 'rb')`) o un stream PSR-7, de hasta 1 MiB.
 
+El titular de la firma está en `$onboarding['certificate']['holder']`: muestra `companyName` como
+la empresa (la razón social que indica el certificado, `null` para una persona natural o si no se
+conoce) y `jobTitle` como su cargo. `organization` es el O del certificado tal cual, y algunas
+entidades de certificación ponen ahí su propio nombre.
+
 Para **renovar la firma** de un emisor, para pruebas y producción a la vez, repite el mismo
 flujo con el .p12 nuevo: Flashpi reconoce el RUC (`existingIssuer`) y `complete()` sin datos
 agrega el certificado. En cambio,

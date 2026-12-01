@@ -394,6 +394,11 @@ foreach ($flashpi->issuers->establishments->list($completed['issuer']['id']) as 
 The `file` can be the contents of the .p12 as a string, a stream opened for reading
 (`fopen('firma.p12', 'rb')`) or a PSR-7 stream, up to 1 MiB.
 
+The certificate's holder is in `$onboarding['certificate']['holder']`: show `companyName` as the
+company (razón social) the certificate states, `null` for a natural person or when it is not
+known, and `jobTitle` as the holder's job title (cargo). `organization` is the certificate's raw
+O, where some CAs put their own name.
+
 To **renew an issuer's signature** for test and live mode at once, run the same flow with the
 new .p12: Flashpi recognizes the RUC (`existingIssuer`) and `complete()` with no data adds the
 certificate. Instead,
