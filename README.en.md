@@ -114,6 +114,11 @@ They all return the document. By default the answer comes right away with the st
 to 30 s with `waitTimeoutSeconds`) and returns `authorized`, `rejected` or `failed`; if the SRI
 takes longer, it returns `processing` or `pending_sri` and the document carries on.
 
+To know whether the SRI answers, `$flashpi->status->get()['sri']` has its availability in test
+(`test`) and production (`production`), which Flashpi checks every minute: `status` is
+`operational`, `degraded`, `outage` or `unknown`. While the SRI does not answer, Flashpi keeps the
+documents and retries them.
+
 ## Documents
 
 ```php

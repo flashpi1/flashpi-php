@@ -101,7 +101,7 @@ final class Flashpi
     /** Events: what happened to documents, certificates and email sending. */
     public readonly Events $events;
 
-    /** The API's own status. */
+    /** The API's own status and the SRI's availability. */
     public readonly StatusResource $status;
 
     /** Verify the signature of the webhooks you receive (no API key needed). */
