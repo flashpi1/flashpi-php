@@ -49,7 +49,12 @@ final class LiveTest extends TestCase
 
     public function testReadsTheApiStatus(): void
     {
-        self::assertSame(['status' => 'operational'], self::client()->status->get());
+        $status = self::client()->status->get();
+        self::assertSame('operational', $status['status']);
+        self::assertSame(['test', 'production'], array_keys($status['sri']));
+        foreach ($status['sri'] as $environment) {
+            self::assertContains($environment['status'], ['operational', 'degraded', 'outage', 'unknown']);
+        }
     }
 
     public function testRejectsAnInvalidInvoiceWithFieldErrorsInSpanish(): void

@@ -48,6 +48,21 @@ final class IssuerOnboardingsTest extends TestCase
         self::assertSentOnly($api, 'GET', '/v1/issuer-onboardings/' . self::ONBOARDING);
     }
 
+    public function testReadsTheCompanyAndJobTitleOfTheCertificateHolder(): void
+    {
+        $holder = [
+            'commonName' => 'MARIA FERNANDA PAREDES LOPEZ',
+            'organization' => 'ENTIDAD DE CERTIFICACION DE EJEMPLO',
+            'companyName' => 'SUPERMERCADOS LA PRADERA S.A.',
+            'jobTitle' => 'REPRESENTANTE LEGAL',
+        ];
+        $api = self::api([Replies::json(['id' => self::ONBOARDING, 'status' => 'ready', 'certificate' => ['holder' => $holder]])]);
+        $read = $api->client->issuerOnboardings->get(self::ONBOARDING)['certificate']['holder'] ?? null;
+        self::assertNotNull($read);
+        self::assertSame(['SUPERMERCADOS LA PRADERA S.A.', 'REPRESENTANTE LEGAL'], [$read['companyName'], $read['jobTitle']]);
+        self::assertSame($holder, $read);
+    }
+
     public function testCompletesAnOnboardingWithAnEmptyBodyByDefault(): void
     {
         $api = self::api([Replies::json(['id' => self::ONBOARDING], 201)]);

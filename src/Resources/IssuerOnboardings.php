@@ -17,6 +17,11 @@ use Flashpi\Types\SdkTypes;
  * while the onboarding is `verifying` until it is `ready` (Flashpi reads the holder, RUC and SRI
  * data) or `rejected`, review the prefill, then complete it.
  *
+ * The certificate's holder is `$onboarding['certificate']['holder']`: show its `companyName` as
+ * the company (razón social) the certificate states, null for a natural person or when it is not
+ * known, and `jobTitle` as the holder's job title (cargo). `organization` is the certificate's raw
+ * O, where some CAs put their own name.
+ *
  * Needs an account-scoped API key with read_write access.
  *
  * @phpstan-import-type CertificateUpload from SdkTypes

@@ -17,6 +17,8 @@ use Flashpi\Types\SdkTypes;
  * @phpstan-import-type ErrorCode from ApiTypes
  * @phpstan-import-type FieldError from ApiTypes
  * @phpstan-import-type FieldErrorCode from ApiTypes
+ * @phpstan-import-type IssuerOnboarding from ApiTypes
+ * @phpstan-import-type Status from ApiTypes
  * @phpstan-import-type DocumentListParams from SdkTypes
  * @phpstan-import-type Problem from SdkTypes
  * @phpstan-import-type RequestOptions from SdkTypes
@@ -149,6 +151,38 @@ final class TypesConsumer
             'certificate_ruc_mismatch' => "Upload a certificate of the issuer's RUC.",
             'sri_authorization_mismatch' => 'The SRI authorized another document: contact support.',
             default => null,
+        };
+    }
+
+    /**
+     * The company is companyName, not organization: some CAs put their own name in organization.
+     *
+     * @param IssuerOnboarding $onboarding
+     *
+     * @return array{signer: string|null, jobTitle: string|null, company: string|null}|null
+     */
+    public static function holder(array $onboarding): ?array
+    {
+        $holder = $onboarding['certificate']['holder'] ?? null;
+        if ($holder === null) {
+            return null;
+        }
+
+        return ['signer' => $holder['commonName'], 'jobTitle' => $holder['jobTitle'], 'company' => $holder['companyName']];
+    }
+
+    /**
+     * @param Status $status
+     */
+    public static function sri(array $status): string
+    {
+        $production = $status['sri']['production'];
+
+        return match ($production['status']) {
+            'operational' => 'The SRI answers.',
+            'degraded' => 'The SRI answers slowly: ' . ($production['latencyMs'] ?? 0) . ' ms.',
+            'outage' => 'The SRI does not answer since ' . ($production['since'] ?? 'now') . ': Flashpi keeps the documents.',
+            'unknown' => 'No recent check of the SRI' . ($production['checkedAt'] === null ? '.' : " since {$production['checkedAt']}."),
         };
     }
 

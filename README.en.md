@@ -114,6 +114,11 @@ They all return the document. By default the answer comes right away with the st
 to 30 s with `waitTimeoutSeconds`) and returns `authorized`, `rejected` or `failed`; if the SRI
 takes longer, it returns `processing` or `pending_sri` and the document carries on.
 
+To know whether the SRI answers, `$flashpi->status->get()['sri']` has its availability in test
+(`test`) and production (`production`), which Flashpi checks every minute: `status` is
+`operational`, `degraded`, `outage` or `unknown`. While the SRI does not answer, Flashpi keeps the
+documents and retries them.
+
 ## Documents
 
 ```php
@@ -393,6 +398,11 @@ foreach ($flashpi->issuers->establishments->list($completed['issuer']['id']) as 
 
 The `file` can be the contents of the .p12 as a string, a stream opened for reading
 (`fopen('firma.p12', 'rb')`) or a PSR-7 stream, up to 1 MiB.
+
+The certificate's holder is in `$onboarding['certificate']['holder']`: show `companyName` as the
+company (razón social) the certificate states, `null` for a natural person or when it is not
+known, and `jobTitle` as the holder's job title (cargo). `organization` is the certificate's raw
+O, where some CAs put their own name.
 
 To **renew an issuer's signature** for test and live mode at once, run the same flow with the
 new .p12: Flashpi recognizes the RUC (`existingIssuer`) and `complete()` with no data adds the
