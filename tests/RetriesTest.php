@@ -45,6 +45,7 @@ final class RetriesTest extends TestCase
         yield '400' => [400, 'malformed_json', BadRequestException::class];
         yield '401' => [401, 'invalid_api_key', AuthenticationException::class];
         yield '403' => [403, 'key_read_only', PermissionDeniedException::class];
+        yield '403 credits_frozen' => [403, 'credits_frozen', PermissionDeniedException::class];
         yield '404' => [404, 'not_found', NotFoundException::class];
         yield '409' => [409, 'sequential_already_used', ConflictException::class];
         yield '413' => [413, 'payload_too_large', ApiException::class];
@@ -242,6 +243,16 @@ final class RetriesTest extends TestCase
     {
         $api = self::api([Replies::problem(503, 'demo_issuer_unavailable')]);
         self::throws(InternalServerException::class, static fn() => $api->things->issue([]));
+        self::assertCount(1, $api->sent);
+    }
+
+    public function testDoesNotRetryA402WithoutCredits(): void
+    {
+        $api = self::api([Replies::problem(402, 'insufficient_credits')]);
+        $error = self::throws(ApiException::class, static fn() => $api->things->issue([]));
+        self::assertSame(ApiException::class, $error::class);
+        self::assertSame(402, $error->status);
+        self::assertSame('insufficient_credits', $error->errorCode);
         self::assertCount(1, $api->sent);
     }
 
