@@ -544,6 +544,8 @@ namespace Flashpi\Types;
  *     |'sandbox_not_enabled'
  *     |'demo_issuer_quota_exceeded'
  *     |'demo_issuer_unavailable'
+ *     |'insufficient_credits'
+ *     |'credits_frozen'
  *     |'account_suspended'
  * @phpstan-type Establishment array{
  *     id: string,
