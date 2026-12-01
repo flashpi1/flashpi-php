@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/flashpi1/flashpi-php/compare/v0.3.1...v0.3.2) (2026-12-01)
+
+
+### Bug fixes
+
+* **types:** sync the API contract of 2026-12-01 ([16c14e5](https://github.com/flashpi1/flashpi-php/commit/16c14e5f486d77da9ecaeb84550860fac2b9a84a))
+
 ## [0.3.1](https://github.com/flashpi1/flashpi-php/compare/v0.3.0...v0.3.1) (2026-11-25)
 
 
