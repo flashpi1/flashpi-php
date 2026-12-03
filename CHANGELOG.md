@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.0](https://github.com/flashpi1/flashpi-php/compare/v0.3.3...v0.4.0) (2026-12-03)
+
+
+### Features
+
+* bulk exports and certificate deletion ([0d31fac](https://github.com/flashpi1/flashpi-php/commit/0d31facdcc2bebe334ea3bf46ba9d362754f1b32))
+* **certificates:** delete a certificate ([b441494](https://github.com/flashpi1/flashpi-php/commit/b441494df0ecc39dac55b40cab1e047a82831e4b))
+* **exports:** add the exports resource ([41fcb67](https://github.com/flashpi1/flashpi-php/commit/41fcb6761f1e73c385c2e44dc2862edc1e4ea48e))
+
+
+### Bug fixes
+
+* **certificates:** a retried certificate delete answered 404 is not found ([28d46e3](https://github.com/flashpi1/flashpi-php/commit/28d46e3628e8a362619b018019e2659d4fce436c))
+
 ## [0.3.3](https://github.com/flashpi1/flashpi-php/compare/v0.3.2...v0.3.3) (2026-12-01)
 
 
