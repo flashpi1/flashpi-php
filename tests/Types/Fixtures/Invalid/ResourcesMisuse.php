@@ -31,6 +31,9 @@ final class ResourcesMisuse
         $flashpi->issuers->get();
         $flashpi->issuers->certificates->upload('id', ['file' => 'p12']);
         $flashpi->webhookEndpoints->create(['url' => 'https://example.com']);
+        $flashpi->exports->create(['issuerId' => 'id', 'issueDateFrom' => '2026-11-01']);
+        $flashpi->exports->list(['status' => 'done']);
+        $flashpi->issuers->certificates->delete('id');
         $flashpi->invoices->withResponse()->create($note);
         $pdf = $flashpi->documents->pdf('id');
         echo \strlen($pdf['xml']);
