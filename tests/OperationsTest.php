@@ -46,6 +46,7 @@ final class OperationsTest extends TestCase
         'certificatesUpload' => 'issuers.certificates.upload',
         'certificatesList' => 'issuers.certificates.list',
         'certificatesGet' => 'issuers.certificates.get',
+        'certificatesDelete' => 'issuers.certificates.delete',
         'issuerOnboardingsCreate' => 'issuerOnboardings.create',
         'issuerOnboardingsGet' => 'issuerOnboardings.get',
         'issuerOnboardingsComplete' => 'issuerOnboardings.complete',
