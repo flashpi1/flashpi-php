@@ -7,7 +7,10 @@ namespace Flashpi\Tests\Resources;
 use Flashpi\ApiResponse;
 use Flashpi\Exception\ConflictException;
 use Flashpi\Exception\FlashpiException;
+use Flashpi\Exception\NotFoundException;
 use Flashpi\Exception\PermissionDeniedException;
+use Flashpi\Tests\Support\FakeClock;
+use Flashpi\Tests\Support\MockApi;
 use Flashpi\Tests\Support\Replies;
 use Flashpi\Tests\Support\TestCase;
 use GuzzleHttp\Psr7\Response;
@@ -183,6 +186,43 @@ final class IssuersTest extends TestCase
         }
     }
 
+    /**
+     * A first attempt whose answer is lost: a timeout, or a 5xx.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function lostAnswers(): iterable
+    {
+        yield 'timeout' => ['timeout'];
+        yield '503' => ['503'];
+    }
+
+    #[DataProvider('lostAnswers')]
+    public function testThrowsNotFoundWhenARetriedCertificateDeleteIsAnswered404(string $lost): void
+    {
+        // The API keeps a deleted certificate and answers it again when it is deleted again: a 404
+        // on the retry means it does not exist, never that the first attempt deleted it.
+        $api = self::lostThen404($lost);
+        $error = self::throws(NotFoundException::class, static fn() => $api->client->issuers->certificates->delete(self::ISSUER, self::CERTIFICATE));
+        self::assertSame('not_found', $error->errorCode);
+        self::assertSame(404, $error->status);
+        self::assertCount(2, $api->sent);
+        $api = self::lostThen404($lost);
+        self::throws(NotFoundException::class, static fn() => $api->client->issuers->certificates->withResponse()->delete(self::ISSUER, self::CERTIFICATE));
+    }
+
+    #[DataProvider('lostAnswers')]
+    public function testCountsARetriedIssuerDeleteAnswered404AsDone(string $lost): void
+    {
+        $api = self::lostThen404($lost);
+        $api->client->issuers->delete(self::ISSUER);
+        self::assertCount(2, $api->sent);
+        $api = self::lostThen404($lost);
+        $result = $api->client->issuers->withResponse()->delete(self::ISSUER);
+        self::assertNull($result->data);
+        self::assertSame(204, $result->response->getStatusCode());
+    }
+
     public function testRaisesLiveKeyRequiredAsPermissionDenied(): void
     {
         $api = self::api([Replies::problem(403, 'live_key_required')]);
@@ -199,6 +239,17 @@ final class IssuersTest extends TestCase
         self::throws(FlashpiException::class, static fn() => $api->client->issuers->certificates->upload(' ', ['file' => self::P12, 'password' => 'x']), '/certificates/');
         self::throws(FlashpiException::class, static fn() => $api->client->issuers->certificates->delete(self::ISSUER, ''), '/certificates/');
         self::assertSame([], $api->sent);
+    }
+
+    /**
+     * An API whose first answer is lost (`timeout` or `503`) and whose second is a 404.
+     */
+    private static function lostThen404(string $lost): MockApi
+    {
+        $clock = new FakeClock();
+        $first = $lost === 'timeout' ? Replies::timeoutAfter($clock, 1) : Replies::problem(503, 'service_unavailable');
+
+        return self::api([$first, Replies::problem(404, 'not_found')], [], $clock);
     }
 
     /**

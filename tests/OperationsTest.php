@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flashpi\Tests;
 
+use Flashpi\Exception\NotFoundException;
 use Flashpi\Flashpi;
 use Flashpi\Internal\Engine;
 use Flashpi\Internal\Resource;
@@ -280,6 +281,41 @@ final class OperationsTest extends TestCase
         } elseif ($operation->itemSchema !== null) {
             self::assertInstanceOf(Page::class, $result);
         }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function deleteIds(): iterable
+    {
+        foreach (array_keys(self::OPERATIONS) as $id) {
+            if (Contract::operation($id)->method === 'DELETE') {
+                yield $id => [$id];
+            }
+        }
+    }
+
+    /**
+     * A DELETE retried after a lost answer and answered 404 counts as done only when it answers
+     * no content. One that answers the resource is of a resource the API keeps once deleted (a
+     * certificate, answered again when deleted again): that 404 means it does not exist.
+     */
+    #[DataProvider('deleteIds')]
+    public function testARetriedDeleteAnswered404IsDoneOnlyWhenItAnswersNoContent(string $id): void
+    {
+        $operation = Contract::operation($id);
+        $api = self::api([Replies::networkError('socket hang up'), Replies::problem(404, 'not_found')]);
+        $parameters = self::method($api->client, self::methodName($id))->getParameters();
+        array_pop($parameters);
+        $ids = array_map(static fn(\ReflectionParameter $parameter): string => $parameter->getName(), $parameters);
+        self::assertSame($ids, array_values(array_filter($ids, static fn(string $name): bool => str_ends_with($name, 'Id'))));
+        $call = static fn(): mixed => $api->op(self::methodName($id), ...$ids);
+        if ($operation->answerType === null) {
+            self::assertNull($call());
+        } else {
+            self::throws(NotFoundException::class, $call);
+        }
+        self::assertCount(2, $api->sent);
     }
 
     private static function methodName(string $id): string

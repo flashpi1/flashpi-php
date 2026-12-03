@@ -30,6 +30,16 @@ The API added bulk exports and certificate deletion. The owner decided how every
   `Certificate` with the status `deleted` and its `deletedAt`, where every other DELETE returns
   `void` (2026-11-14, "The porting choices"). Its 503 `service_unavailable` (deleted, but the .p12
   must be erased again) is retried like any 5xx: deleting again finishes it.
+- **A retried certificate delete answered 404 is not found.** A DELETE retried after a lost answer
+  (a timeout, a network error or a 5xx) and answered 404 counts as done, a 204 built from the 404,
+  as in Node and Python. That holds only for the DELETEs that answer no content (issuers,
+  establishments, emission points, webhook endpoints): the API keeps a deleted certificate and
+  answers it again when it is deleted again, so for a certificate that 404 means it does not
+  exist, and it is thrown as a `NotFoundException`, as on a first attempt. A 204 there would not
+  be the `Certificate` the method returns. The certificate's `RequestSpec` says so with
+  `keepsDeleted`; the Node, Python, Ruby, Go and Java SDKs narrowed the rule the same way.
+  `tests/OperationsTest.php` checks every DELETE of the contract: done when it answers no content,
+  a `NotFoundException` otherwise.
 - **Events and codes.** The generated types carry `certificate.deleted`, `export.completed`,
   `export.failed`, `ExportEvent` (in `Event`, so in `WebhookEvent`) and the error codes
   `certificate_in_use`, `export_in_progress`, `export_not_ready` and `export_expired`; the

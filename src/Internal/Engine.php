@@ -36,7 +36,9 @@ use Psr\Http\Message\ResponseInterface;
  *   its answer reaching us is this call's own attempt still running: it is waited for (1 s, 2 s,
  *   4 s, then 5 s) while the call's time budget lasts, without using up the retries.
  * - A retried document POST answered 422 `idempotency_key_reused` with a `documentId` returns
- *   GET /v1/documents/{documentId}; a retried DELETE answered 404 counts as done.
+ *   GET /v1/documents/{documentId}; a retried DELETE answered 404 counts as done (a 204), except
+ *   for a resource the API keeps once deleted (`keepsDeleted`: a certificate, which a second
+ *   delete answers again), where that 404 means it does not exist and is thrown.
  * - One deadline per attempt, from sending it to reading the whole answer.
  *
  * @phpstan-import-type CheckedOptions from Options
@@ -153,8 +155,9 @@ final class Engine
                 if ($documentId !== null) {
                     return $this->recoverDocument($call, $documentId);
                 }
-                // A DELETE retried after a lost answer finds the resource already gone.
-                if ($spec->method === 'DELETE' && $failure->status === 404) {
+                // A DELETE retried after a lost answer finds the resource already gone. Not one the
+                // API keeps once deleted: deleting it again answers it, so a 404 is not found.
+                if ($spec->method === 'DELETE' && !$spec->keepsDeleted && $failure->status === 404) {
                     return self::deleted($failure);
                 }
                 // This call's earlier attempt is still running on the API (a sync issue whose

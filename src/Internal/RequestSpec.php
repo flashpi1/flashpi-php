@@ -43,6 +43,10 @@ final class RequestSpec
      *                              `idempotency_key_reused` with a `documentId`, an earlier attempt
      *                              created the document, so the call returns
      *                              GET /v1/documents/{documentId} instead of failing.
+     * @param bool $keepsDeleted For a DELETE of a resource the API keeps once deleted, and answers
+     *                           again when deleted again (a certificate): a 404 on a retry means
+     *                           it does not exist, so it is thrown as on a first attempt, rather
+     *                           than counted as done like the DELETEs that answer no content.
      */
     public function __construct(
         public readonly string $method,
@@ -55,6 +59,7 @@ final class RequestSpec
         public readonly array $options = [],
         public readonly float $minTimeout = 0.0,
         public readonly bool $recoverDocument = false,
+        public readonly bool $keepsDeleted = false,
     ) {}
 
     /**
@@ -106,6 +111,7 @@ final class RequestSpec
             $this->options,
             $this->minTimeout,
             $this->recoverDocument,
+            $this->keepsDeleted,
         );
     }
 }
