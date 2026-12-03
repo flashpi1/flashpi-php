@@ -57,6 +57,7 @@ namespace Flashpi\Types;
  *     revocation: CertificateRevocation|null,
  *     rejection: CertificateRejection|null,
  *     warnings: list<CertificateWarning>,
+ *     deletedAt: string|null,
  *     createdAt: string,
  *     updatedAt: string,
  * }
@@ -74,6 +75,7 @@ namespace Flashpi\Types;
  *     |'certificate.blocked'
  *     |'certificate.revoked'
  *     |'certificate.reactivated'
+ *     |'certificate.deleted'
  * @phpstan-type CertificateList array{
  *     data: list<Certificate>,
  *     pagination: Pagination,
@@ -92,7 +94,7 @@ namespace Flashpi\Types;
  * @phpstan-type CertificateRevocationBlockedReason 'revocation_status_unverified'
  *     |'untrusted_certificate_chain'
  * @phpstan-type CertificateRevocationStatus 'good'|'pending'|'blocked'|'revoked'
- * @phpstan-type CertificateStatus 'processing'|'accepted'|'rejected'
+ * @phpstan-type CertificateStatus 'processing'|'accepted'|'rejected'|'deleted'
  * @phpstan-type CertificateWarning array{
  *     code: CertificateWarningCode,
  *     message: string,
@@ -149,6 +151,11 @@ namespace Flashpi\Types;
  * @phpstan-type CreateEstablishment array{
  *     code: string,
  *     address: string,
+ * }
+ * @phpstan-type CreateExport array{
+ *     issuerId: string,
+ *     issueDateFrom: string,
+ *     issueDateTo: string,
  * }
  * @phpstan-type CreateInvoice array{
  *     issuerId: string,
@@ -225,6 +232,7 @@ namespace Flashpi\Types;
  *     |'certificate.blocked'
  *     |'certificate.revoked'
  *     |'certificate.reactivated'
+ *     |'certificate.deleted'
  *     |'document.ride.generated'
  *     |'document.ride.failed'
  *     |'document.email.sent'
@@ -234,6 +242,8 @@ namespace Flashpi\Types;
  *     |'document.email.failed'
  *     |'account.email_paused'
  *     |'account.email_resumed'
+ *     |'export.completed'
+ *     |'export.failed'
  *     |'*'
  * @phpstan-type CreateWebhookEndpointPayloadMode 'full'|'thin'
  * @phpstan-type CreateWithholding array{
@@ -518,6 +528,7 @@ namespace Flashpi\Types;
  *     |'establishment_already_exists'
  *     |'emission_point_already_exists'
  *     |'resource_in_use'
+ *     |'certificate_in_use'
  *     |'issuer_onboarding_not_ready'
  *     |'issuer_onboarding_expired'
  *     |'issuer_onboarding_completed'
@@ -536,6 +547,9 @@ namespace Flashpi\Types;
  *     |'email_sending_paused'
  *     |'test_recipient_not_allowed'
  *     |'platform_email_limit_reached'
+ *     |'export_in_progress'
+ *     |'export_not_ready'
+ *     |'export_expired'
  *     |'webhook_endpoint_disabled'
  *     |'webhook_endpoint_already_verified'
  *     |'webhook_endpoint_not_verified'
@@ -563,7 +577,7 @@ namespace Flashpi\Types;
  *     limit?: int,
  *     cursor?: string,
  * }
- * @phpstan-type Event DocumentEvent|CertificateEvent|AccountEvent
+ * @phpstan-type Event DocumentEvent|CertificateEvent|AccountEvent|ExportEvent
  * @phpstan-type EventList array{
  *     data: list<Event>,
  *     pagination: Pagination,
@@ -592,6 +606,7 @@ namespace Flashpi\Types;
  *     |'certificate.blocked'
  *     |'certificate.revoked'
  *     |'certificate.reactivated'
+ *     |'certificate.deleted'
  *     |'document.ride.generated'
  *     |'document.ride.failed'
  *     |'document.email.sent'
@@ -601,6 +616,8 @@ namespace Flashpi\Types;
  *     |'document.email.failed'
  *     |'account.email_paused'
  *     |'account.email_resumed'
+ *     |'export.completed'
+ *     |'export.failed'
  * @phpstan-type EventsListQuery array{
  *     limit?: int,
  *     cursor?: string,
@@ -626,6 +643,7 @@ namespace Flashpi\Types;
  *     |'certificate.blocked'
  *     |'certificate.revoked'
  *     |'certificate.reactivated'
+ *     |'certificate.deleted'
  *     |'document.ride.generated'
  *     |'document.ride.failed'
  *     |'document.email.sent'
@@ -635,6 +653,53 @@ namespace Flashpi\Types;
  *     |'document.email.failed'
  *     |'account.email_paused'
  *     |'account.email_resumed'
+ *     |'export.completed'
+ *     |'export.failed'
+ * @phpstan-type Export array{
+ *     id: string,
+ *     issuerId: string,
+ *     environment: ExportEnvironment,
+ *     status: ExportStatus,
+ *     issueDateFrom: string,
+ *     issueDateTo: string,
+ *     documentCount: int|null,
+ *     processedCount: int,
+ *     xmlCount: int|null,
+ *     pdfCount: int|null,
+ *     sizeBytes: int|null,
+ *     failureCode: string|null,
+ *     createdAt: string,
+ *     startedAt: string|null,
+ *     completedAt: string|null,
+ *     expiresAt: string|null,
+ * }
+ * @phpstan-type ExportDownload array{
+ *     url: string,
+ *     expiresAt: string,
+ *     filename: string,
+ * }
+ * @phpstan-type ExportEnvironment 'test'|'live'
+ * @phpstan-type ExportEvent array{
+ *     id: string,
+ *     type: ExportEventType,
+ *     environment: ExportEventEnvironment,
+ *     createdAt: string,
+ *     data: Export,
+ * }
+ * @phpstan-type ExportEventEnvironment 'test'|'live'
+ * @phpstan-type ExportEventType 'export.completed'|'export.failed'
+ * @phpstan-type ExportList array{
+ *     data: list<Export>,
+ *     pagination: Pagination,
+ * }
+ * @phpstan-type ExportStatus 'queued'|'processing'|'completed'|'failed'|'expired'
+ * @phpstan-type ExportsListQuery array{
+ *     limit?: int,
+ *     cursor?: string,
+ *     issuerId?: string,
+ *     status?: ExportsListQueryStatus,
+ * }
+ * @phpstan-type ExportsListQueryStatus 'queued'|'processing'|'completed'|'failed'|'expired'
  * @phpstan-type FieldError array{
  *     field: string,
  *     code: FieldErrorCode|string,
@@ -935,6 +1000,7 @@ namespace Flashpi\Types;
  *     |'certificate.blocked'
  *     |'certificate.revoked'
  *     |'certificate.reactivated'
+ *     |'certificate.deleted'
  *     |'document.ride.generated'
  *     |'document.ride.failed'
  *     |'document.email.sent'
@@ -944,6 +1010,8 @@ namespace Flashpi\Types;
  *     |'document.email.failed'
  *     |'account.email_paused'
  *     |'account.email_resumed'
+ *     |'export.completed'
+ *     |'export.failed'
  *     |'*'
  * @phpstan-type UpdateWebhookEndpointPayloadMode 'full'|'thin'
  * @phpstan-type WaybillCarrier array{
@@ -1044,6 +1112,7 @@ namespace Flashpi\Types;
  *     |'certificate.blocked'
  *     |'certificate.revoked'
  *     |'certificate.reactivated'
+ *     |'certificate.deleted'
  *     |'document.ride.generated'
  *     |'document.ride.failed'
  *     |'document.email.sent'
@@ -1053,6 +1122,8 @@ namespace Flashpi\Types;
  *     |'document.email.failed'
  *     |'account.email_paused'
  *     |'account.email_resumed'
+ *     |'export.completed'
+ *     |'export.failed'
  * @phpstan-type WebhookDeliveryDetailPayloadMode 'full'|'thin'
  * @phpstan-type WebhookDeliveryDetailStatus 'pending'|'succeeded'|'failed'
  * @phpstan-type WebhookDeliveryEventType 'invoice.authorized'
@@ -1072,6 +1143,7 @@ namespace Flashpi\Types;
  *     |'certificate.blocked'
  *     |'certificate.revoked'
  *     |'certificate.reactivated'
+ *     |'certificate.deleted'
  *     |'document.ride.generated'
  *     |'document.ride.failed'
  *     |'document.email.sent'
@@ -1081,6 +1153,8 @@ namespace Flashpi\Types;
  *     |'document.email.failed'
  *     |'account.email_paused'
  *     |'account.email_resumed'
+ *     |'export.completed'
+ *     |'export.failed'
  * @phpstan-type WebhookDeliveryList array{
  *     data: list<WebhookDelivery>,
  *     pagination: Pagination,
@@ -1118,6 +1192,7 @@ namespace Flashpi\Types;
  *     |'certificate.blocked'
  *     |'certificate.revoked'
  *     |'certificate.reactivated'
+ *     |'certificate.deleted'
  *     |'document.ride.generated'
  *     |'document.ride.failed'
  *     |'document.email.sent'
@@ -1127,6 +1202,8 @@ namespace Flashpi\Types;
  *     |'document.email.failed'
  *     |'account.email_paused'
  *     |'account.email_resumed'
+ *     |'export.completed'
+ *     |'export.failed'
  *     |'*'
  * @phpstan-type WebhookEndpointEnvironment 'test'|'live'
  * @phpstan-type WebhookEndpointList array{
@@ -1183,6 +1260,7 @@ namespace Flashpi\Types;
  *     |'certificate.blocked'
  *     |'certificate.revoked'
  *     |'certificate.reactivated'
+ *     |'certificate.deleted'
  *     |'document.ride.generated'
  *     |'document.ride.failed'
  *     |'document.email.sent'
@@ -1192,6 +1270,8 @@ namespace Flashpi\Types;
  *     |'document.email.failed'
  *     |'account.email_paused'
  *     |'account.email_resumed'
+ *     |'export.completed'
+ *     |'export.failed'
  * @phpstan-type WebhookEndpointsDeliveriesListQueryStatus 'pending'|'succeeded'|'failed'
  * @phpstan-type WebhookEndpointsListQuery array{
  *     limit?: int,
