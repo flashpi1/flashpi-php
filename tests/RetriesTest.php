@@ -51,6 +51,11 @@ final class RetriesTest extends TestCase
         yield '409 certificate_in_use' => [409, 'certificate_in_use', ConflictException::class];
         yield '409 export_in_progress' => [409, 'export_in_progress', ConflictException::class];
         yield '409 export_not_ready' => [409, 'export_not_ready', ConflictException::class];
+        yield '409 certificate_required' => [409, 'certificate_required', ConflictException::class];
+        yield '409 certificate_expired' => [409, 'certificate_expired', ConflictException::class];
+        yield '409 certificate_not_yet_valid' => [409, 'certificate_not_yet_valid', ConflictException::class];
+        yield '409 certificate_blocked' => [409, 'certificate_blocked', ConflictException::class];
+        yield '409 certificate_revoked' => [409, 'certificate_revoked', ConflictException::class];
         yield '410 export_expired' => [410, 'export_expired', ApiException::class];
         yield '413' => [413, 'payload_too_large', ApiException::class];
         yield '422' => [422, 'validation_failed', UnprocessableEntityException::class];

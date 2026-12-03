@@ -6,6 +6,7 @@ namespace Flashpi\Tests\Resources;
 
 use Flashpi\ApiResponse;
 use Flashpi\Exception\TimeoutException;
+use Flashpi\Exception\UnprocessableEntityException;
 use Flashpi\Tests\Support\FakeClock;
 use Flashpi\Tests\Support\Replies;
 use Flashpi\Tests\Support\TestCase;
@@ -153,6 +154,52 @@ final class DocumentIssuersTest extends TestCase
             (string) $api->request(0)->getBody(),
         );
         self::assertStringContainsString('"payments":[{"method":"other_financial_system"}]', (string) $api->request(1)->getBody());
+    }
+
+    /**
+     * An income tax code with one percentage in the Catálogo ATS takes it when `rate` is left out:
+     * the typed body accepts the line without it (PHPStan analyses this file) and the SDK sends it
+     * as it is.
+     */
+    public function testSendsAnIncomeTaxWithholdingWithoutItsRate(): void
+    {
+        $api = self::api([Replies::json(Replies::document(), 202)]);
+        $api->client->withholdings->create([
+            'issuerId' => 'iss_1',
+            'establishment' => '001',
+            'emissionPoint' => '001',
+            'subject' => ['idType' => 'ruc', 'id' => '0990000000001', 'name' => 'Distribuidora del Pacífico S.A.', 'relatedParty' => false],
+            'supportingDocuments' => [[
+                'taxSupportCode' => '01',
+                'documentTypeCode' => '01',
+                'number' => '001-002-000004567',
+                'issueDate' => '2026-10-10',
+                'subtotal' => '1000.00',
+                'total' => '1150.00',
+                'taxes' => [['type' => 'vat', 'rate' => '15', 'taxableBase' => '1000.00']],
+                'withholdings' => [['tax' => 'income_tax', 'code' => '312', 'taxableBase' => '1000.00']],
+                'payments' => [['method' => 'other_financial_system', 'amount' => '1150.00']],
+            ]],
+        ]);
+        self::assertStringContainsString(
+            '"withholdings":[{"tax":"income_tax","code":"312","taxableBase":"1000.00"}]',
+            (string) $api->request(0)->getBody(),
+        );
+    }
+
+    public function testListsTheSriRuleCodesOfACreditNoteTogether(): void
+    {
+        $errors = [
+            ['field' => 'modifiedDocument.number', 'code' => 'modified_document_not_authorized', 'message' => 'A'],
+            ['field' => 'modifiedDocument.issueDate', 'code' => 'date_mismatch', 'message' => 'B'],
+            ['field' => 'modifiedDocument.number', 'code' => 'final_consumer_invoice', 'message' => 'C'],
+            ['field' => 'modifiedDocument.number', 'code' => 'credit_exceeds_invoice', 'message' => 'D'],
+        ];
+        $api = self::api([Replies::problem(422, 'validation_failed', ['errors' => $errors])]);
+        $error = self::throws(UnprocessableEntityException::class, static fn() => $api->op('creditNotes.create', []));
+        self::assertSame('validation_failed', $error->errorCode);
+        self::assertSame($errors, $error->errors);
+        self::assertCount(1, $api->sent);
     }
 
     #[DataProvider('documentTypes')]
