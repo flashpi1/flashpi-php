@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.1](https://github.com/flashpi1/flashpi-php/compare/v0.4.0...v0.4.1) (2026-12-03)
+
+
+### Bug fixes
+
+* **types:** add the certificate and SRI rule error codes ([d405fe3](https://github.com/flashpi1/flashpi-php/commit/d405fe3d3e3dbed0123fd10c0e21dc972625cfc9))
+* **types:** the error codes of the SRI rules checked at issue ([5ddc8d1](https://github.com/flashpi1/flashpi-php/commit/5ddc8d1d7b90107ff956b70aa31420837200d7d5))
+
 ## [0.4.0](https://github.com/flashpi1/flashpi-php/compare/v0.3.3...v0.4.0) (2026-12-03)
 
 
