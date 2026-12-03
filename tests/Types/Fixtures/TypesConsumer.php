@@ -15,11 +15,14 @@ use Flashpi\Types\SdkTypes;
  * @phpstan-import-type CreateInvoice from ApiTypes
  * @phpstan-import-type Document from ApiTypes
  * @phpstan-import-type ErrorCode from ApiTypes
+ * @phpstan-import-type Export from ApiTypes
  * @phpstan-import-type FieldError from ApiTypes
  * @phpstan-import-type FieldErrorCode from ApiTypes
  * @phpstan-import-type IssuerOnboarding from ApiTypes
  * @phpstan-import-type Status from ApiTypes
  * @phpstan-import-type DocumentListParams from SdkTypes
+ * @phpstan-import-type EventType from SdkTypes
+ * @phpstan-import-type ExportListParams from SdkTypes
  * @phpstan-import-type Problem from SdkTypes
  * @phpstan-import-type RequestOptions from SdkTypes
  * @phpstan-import-type ThinWebhookEvent from SdkTypes
@@ -97,6 +100,55 @@ final class TypesConsumer
         }
 
         return null;
+    }
+
+    /**
+     * @param WebhookEvent $event
+     */
+    public static function exportOrCertificate(array $event): ?string
+    {
+        if ($event['type'] === 'export.completed') {
+            // Narrowed to an ExportEvent: its data is the export.
+            return "{$event['data']['id']} can be downloaded until " . ($event['data']['expiresAt'] ?? 'it expires');
+        }
+        if ($event['type'] === 'export.failed') {
+            return $event['data']['failureCode'];
+        }
+        if ($event['type'] === 'certificate.deleted') {
+            // Narrowed to a CertificateEvent.
+            return $event['data']['deletedAt'];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param Export $export
+     */
+    public static function exportStatus(array $export): string
+    {
+        return match ($export['status']) {
+            'queued', 'processing' => "Built {$export['processedCount']} of " . ($export['documentCount'] ?? '?'),
+            'completed' => 'Ready: ' . ($export['sizeBytes'] ?? 0) . ' bytes',
+            'failed' => 'Failed: ' . ($export['failureCode'] ?? 'unknown'),
+            'expired' => 'Expired: create another export',
+        };
+    }
+
+    /**
+     * @return ExportListParams
+     */
+    public static function exportFilters(string $issuerId): array
+    {
+        return ['issuerId' => $issuerId, 'status' => 'completed', 'limit' => 10];
+    }
+
+    /**
+     * @return list<EventType>
+     */
+    public static function exportEventTypes(): array
+    {
+        return ['export.completed', 'export.failed', 'certificate.deleted'];
     }
 
     /**
@@ -196,6 +248,10 @@ final class TypesConsumer
         return match ($code) {
             'live_key_required' => 'The issuer has live documents: use an fp_live_ key.',
             'webhook_endpoint_limit_reached' => 'Delete a webhook endpoint first.',
+            'certificate_in_use' => 'Documents are being signed with it: try again in a few minutes.',
+            'export_in_progress' => 'Wait for the export of this issuer that is being built.',
+            'export_not_ready' => 'Wait for the export.completed webhook.',
+            'export_expired' => 'Create another export.',
             default => null,
         };
     }

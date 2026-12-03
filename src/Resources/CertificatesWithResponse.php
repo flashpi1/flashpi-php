@@ -22,5 +22,6 @@ use Flashpi\Types\SdkTypes;
  * @method ApiResponse<Certificate> upload(string $issuerId, CertificateUpload $upload, RequestOptions $options = [])
  * @method ApiResponse<Page<Certificate>> list(string $issuerId, CertificateListParams|null $params = null, RequestOptions $options = [])
  * @method ApiResponse<Certificate> get(string $issuerId, string $certificateId, RequestOptions $options = [])
+ * @method ApiResponse<Certificate> delete(string $issuerId, string $certificateId, RequestOptions $options = [])
  */
 final class CertificatesWithResponse extends ResponseView {}

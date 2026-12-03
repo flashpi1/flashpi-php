@@ -13,6 +13,7 @@ use Flashpi\Resources\CreditNotes;
 use Flashpi\Resources\DebitNotes;
 use Flashpi\Resources\Documents;
 use Flashpi\Resources\Events;
+use Flashpi\Resources\Exports;
 use Flashpi\Resources\Invoices;
 use Flashpi\Resources\IssuerOnboardings;
 use Flashpi\Resources\Issuers;
@@ -84,6 +85,12 @@ final class Flashpi
     public readonly Documents $documents;
 
     /**
+     * Bulk exports of an issuer's documents between two issue dates: a ZIP with their XML and
+     * RIDE (PDF).
+     */
+    public readonly Exports $exports;
+
+    /**
      * The issuers (RUCs) of the account, with their establishments, emission points and .p12
      * certificates.
      */
@@ -98,7 +105,7 @@ final class Flashpi
      */
     public readonly WebhookEndpoints $webhookEndpoints;
 
-    /** Events: what happened to documents, certificates and email sending. */
+    /** Events: what happened to documents, certificates, email sending and exports. */
     public readonly Events $events;
 
     /** The API's own status and the SRI's availability. */
@@ -169,6 +176,7 @@ final class Flashpi
         $this->waybills = new Waybills($this->engine);
         $this->withholdings = new Withholdings($this->engine);
         $this->documents = new Documents($this->engine);
+        $this->exports = new Exports($this->engine);
         $this->issuers = new Issuers($this->engine);
         $this->issuerOnboardings = new IssuerOnboardings($this->engine);
         $this->webhookEndpoints = new WebhookEndpoints($this->engine);

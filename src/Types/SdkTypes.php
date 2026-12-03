@@ -39,6 +39,8 @@ use Psr\Http\Message\StreamInterface;
  * @phpstan-import-type Event from ApiTypes
  * @phpstan-import-type EventsListQuery from ApiTypes
  * @phpstan-import-type EventThin from ApiTypes
+ * @phpstan-import-type ExportEventType from ApiTypes
+ * @phpstan-import-type ExportsListQuery from ApiTypes
  * @phpstan-import-type FieldErrorCode from ApiTypes
  * @phpstan-import-type IssuersListQuery from ApiTypes
  * @phpstan-import-type ProblemDetails from ApiTypes
@@ -59,7 +61,7 @@ use Psr\Http\Message\StreamInterface;
  * @phpstan-type ApiErrorCode ErrorCode|string
  * @phpstan-type ApiFieldErrorCode FieldErrorCode|string
  * @phpstan-type Problem ProblemDetails
- * @phpstan-type EventType DocumentEventType|CertificateEventType|AccountEventType
+ * @phpstan-type EventType DocumentEventType|CertificateEventType|AccountEventType|ExportEventType
  * @phpstan-type ThinEvent EventThin
  * @phpstan-type WebhookEvent Event|WebhookEndpointVerificationEvent
  * @phpstan-type ThinWebhookEvent EventThin|WebhookEndpointVerificationEvent
@@ -72,6 +74,7 @@ use Psr\Http\Message\StreamInterface;
  * @phpstan-type EmissionPointListParams EmissionPointsListQuery
  * @phpstan-type CertificateListParams CertificatesListQuery
  * @phpstan-type WebhookEndpointListParams WebhookEndpointsListQuery
+ * @phpstan-type ExportListParams ExportsListQuery
  * @phpstan-type CertificateUpload array{
  *     file: string|resource|StreamInterface,
  *     password: string,

@@ -28,6 +28,8 @@ use Flashpi\Types\SdkTypes;
  * @phpstan-import-type EmissionPoint from ApiTypes
  * @phpstan-import-type Establishment from ApiTypes
  * @phpstan-import-type Event from ApiTypes
+ * @phpstan-import-type Export from ApiTypes
+ * @phpstan-import-type ExportDownload from ApiTypes
  * @phpstan-import-type Issuer from ApiTypes
  * @phpstan-import-type IssuerOnboarding from ApiTypes
  * @phpstan-import-type Status from ApiTypes
@@ -214,15 +216,55 @@ final class ResourcesConsumer
     /**
      * @param CertificateUpload $upload
      *
-     * @return array{Certificate, Certificate, ApiResponse<Certificate>}
+     * @return array{Certificate, Certificate, ApiResponse<Certificate>, Certificate, ApiResponse<Certificate>}
      */
     public static function certificates(Flashpi $flashpi, string $issuerId, array $upload): array
     {
         $fromContents = $flashpi->issuers->certificates->upload($issuerId, ['file' => (string) file_get_contents('firma.p12'), 'password' => 'secret', 'filename' => 'firma.p12']);
         $certificate = $flashpi->issuers->certificates->get($issuerId, $fromContents['id']);
         $result = $flashpi->issuers->certificates->withResponse()->upload($issuerId, $upload);
+        try {
+            $deleted = $flashpi->issuers->certificates->delete($issuerId, $certificate['id']);
+        } catch (ConflictException $error) {
+            if ($error->errorCode !== 'certificate_in_use') {
+                throw $error;
+            }
+            // Documents are being signed with it: try again in a few minutes.
+            sleep(120);
+            $deleted = $flashpi->issuers->certificates->delete($issuerId, $certificate['id']);
+        }
+        echo $deleted['status'], ' ', $deleted['deletedAt'] ?? '', "\n";
 
-        return [$fromContents, $certificate, $result];
+        return [$fromContents, $certificate, $result, $deleted, $flashpi->issuers->certificates->withResponse()->delete($issuerId, $certificate['id'])];
+    }
+
+    /**
+     * @return array{Export, list<Export>, Export, ExportDownload, ApiResponse<ExportDownload>}
+     */
+    public static function exports(Flashpi $flashpi, string $issuerId): array
+    {
+        try {
+            $export = $flashpi->exports->create(
+                ['issuerId' => $issuerId, 'issueDateFrom' => '2026-11-01', 'issueDateTo' => '2026-11-30'],
+                ['idempotencyKey' => 'export-2026-11'],
+            );
+        } catch (ConflictException $error) {
+            if ($error->errorCode !== 'export_in_progress') {
+                throw $error;
+            }
+            // This issuer already has an export queued or being built: follow that one.
+            $export = $flashpi->exports->list(['issuerId' => $issuerId, 'status' => 'queued'])->data[0] ?? throw $error;
+        }
+        $completed = [];
+        foreach ($flashpi->exports->list(['issuerId' => $issuerId, 'status' => 'completed']) as $done) {
+            $completed[] = $done;
+        }
+        $current = $flashpi->exports->get($export['id']);
+        echo $current['processedCount'], ' of ', $current['documentCount'] ?? 0, "\n";
+        $link = $flashpi->exports->downloadLink($export['id']);
+        echo $link['url'], ' ', $link['filename'], ' ', $link['expiresAt'], "\n";
+
+        return [$export, $completed, $current, $link, $flashpi->exports->withResponse()->downloadLink($export['id'])];
     }
 
     /**

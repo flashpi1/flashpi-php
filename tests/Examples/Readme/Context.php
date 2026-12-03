@@ -16,6 +16,7 @@ use Flashpi\Types\ApiTypes;
  *
  * @phpstan-import-type CreateInvoice from ApiTypes
  * @phpstan-import-type Document from ApiTypes
+ * @phpstan-import-type Export from ApiTypes
  */
 final class Context
 {
@@ -63,5 +64,31 @@ final class Context
     public static function documentId(): string
     {
         return 'doc_1';
+    }
+
+    /**
+     * The id of an issuer.
+     */
+    public static function issuerId(): string
+    {
+        return 'iss_1';
+    }
+
+    /**
+     * The id of one of the issuer's certificates.
+     */
+    public static function certificateId(): string
+    {
+        return 'cert_1';
+    }
+
+    /**
+     * The export created in "Exports".
+     *
+     * @return Export
+     */
+    public static function export(): array
+    {
+        throw new \LogicException('The README examples are never run');
     }
 }

@@ -9,6 +9,43 @@ an entry says otherwise. Every entry is the Flashpi product owner's: some were t
 owner, and the others were chosen while porting, after the Python SDK where the owner had not
 decided, and confirmed by the owner on 2026-11-14.
 
+## 2026-12-02: exports and certificate deletion
+
+The API added bulk exports and certificate deletion. The owner decided how every SDK exposes them.
+
+- **`$flashpi->exports`.** `create($body)` (POST /v1/exports, with an `Idempotency-Key` like
+  every POST), `list($params)` (`ExportListParams`: `issuerId`, `status`, `limit`, `cursor`),
+  `get($exportId)` and `downloadLink($exportId)`, each with its `withResponse()` view. The client
+  property sits after `documents`.
+- **The download link only.** `downloadLink()` returns the API's `ExportDownload` (`url`,
+  `expiresAt`, `filename`) and nothing else: no method fetches the ZIP. The method is named after
+  the link (`downloadLink`, not `download`). The READMEs show how to fetch `url` with a plain HTTP
+  client, without the `Authorization` header (storage refuses a second kind of authentication, and
+  the API key must never go there), and that the link lasts 5 minutes: ask for a new one whenever
+  needed.
+- **No wait helper.** Nothing polls an export until it is built: the READMEs point to the
+  `export.completed` and `export.failed` webhooks, or `get()`.
+- **Certificate deletion returns the certificate.**
+  `$flashpi->issuers->certificates->delete($issuerId, $certificateId)` returns the API's answer, the
+  `Certificate` with the status `deleted` and its `deletedAt`, where every other DELETE returns
+  `void` (2026-11-14, "The porting choices"). Its 503 `service_unavailable` (deleted, but the .p12
+  must be erased again) is retried like any 5xx: deleting again finishes it.
+- **A retried certificate delete answered 404 is not found.** A DELETE retried after a lost answer
+  (a timeout, a network error or a 5xx) and answered 404 counts as done, a 204 built from the 404,
+  as in Node and Python. That holds only for the DELETEs that answer no content (issuers,
+  establishments, emission points, webhook endpoints): the API keeps a deleted certificate and
+  answers it again when it is deleted again, so for a certificate that 404 means it does not
+  exist, and it is thrown as a `NotFoundException`, as on a first attempt. A 204 there would not
+  be the `Certificate` the method returns. The certificate's `RequestSpec` says so with
+  `keepsDeleted`; the Node, Python, Ruby, Go and Java SDKs narrowed the rule the same way.
+  `tests/OperationsTest.php` checks every DELETE of the contract: done when it answers no content,
+  a `NotFoundException` otherwise.
+- **Events and codes.** The generated types carry `certificate.deleted`, `export.completed`,
+  `export.failed`, `ExportEvent` (in `Event`, so in `WebhookEvent`) and the error codes
+  `certificate_in_use`, `export_in_progress`, `export_not_ready` and `export_expired`; the
+  hand-written `EventType` takes `ExportEventType`. A 410 (`export_expired`) has no class of its
+  own: it is an `ApiException`.
+
 ## 2026-11-17: PHP 8.3
 
 The owner raised the SDK's minimum PHP version. It replaces "PHP 8.2 or later, tested on 8.2 to
@@ -219,14 +256,14 @@ The owner confirmed every one of them on 2026-11-14.
   that interleave on one client in fibers (an event loop's Guzzle handler) never read each
   other's response.
 - **Resources.** One final class per resource in `Flashpi\Resources`, with its view next to it
-  (`DocumentsWithResponse`). The client's properties are Python's names in camelCase:
-  `invoices`, `creditNotes`, `debitNotes`, `purchaseSettlements`, `waybills`, `withholdings`,
-  `documents`, `issuers` (with `establishments`, whose `emissionPoints`, and `certificates`),
-  `issuerOnboardings`, `webhookEndpoints` (with `deliveries`), `events` and `status`; methods
-  too (`documents->sendEmail()`, `webhookEndpoints->getSecret()` and `rotateSecret()`). The
-  status resource's class is `StatusResource`, the name Node exports it with, since `Status` is
-  the type of its answer. Each document type is a class of its own rather than one generic
-  `DocumentIssuer`, so each `create()` declares its own body without PHPStan generics, which
+  (`DocumentsWithResponse`). The client's properties are Python's names in camelCase: `invoices`,
+  `creditNotes`, `debitNotes`, `purchaseSettlements`, `waybills`, `withholdings`, `documents`,
+  `exports` (since 2026-12-02, above), `issuers` (with `establishments`, whose `emissionPoints`, and
+  `certificates`), `issuerOnboardings`, `webhookEndpoints` (with `deliveries`), `events` and
+  `status`; methods too (`documents->sendEmail()`, `webhookEndpoints->getSecret()` and
+  `rotateSecret()`). The status resource's class is `StatusResource`, the name Node exports it with,
+  since `Status` is the type of its answer. Each document type is a class of its own rather than one
+  generic `DocumentIssuer`, so each `create()` declares its own body without PHPStan generics, which
   IDEs read poorly.
 - **Method signatures.** The path ids first, as strings, in the order of the path; then the
   body, the filters (`?array $params = null`) or the upload; then `array $options = []`. Bodies
@@ -251,15 +288,15 @@ The owner confirmed every one of them on 2026-11-14.
   `Content-Disposition` is written by the SDK, its file name sent whole and encoded as HTML
   forms and httpx do (with DEL and ESC encoded too, which psr7 3 refuses in a header): Guzzle
   would keep only the base name, and psr7 2 would not escape it.
-- **Tests of the contract.** `tests/OperationsTest.php` reads `openapi/openapi.json` and checks
-  that its 45 operations map one to one onto the resources' methods, with the contract's ids,
-  filters, bodies and answers, that each view declares the same methods, and that each method
-  sends its operation. `tests/Types/Fixtures/ResourcesConsumer.php` uses every resource as the
-  README does and passes PHPStan at level max; `Invalid/ResourcesMisuse.php` holds the mistakes
-  PHPStan must report. `tests/Types/ConsumerTypesTest.php` analyses both with a consumer's
-  configuration (`tests/Types/Fixtures/phpstan.neon`: level max and bleeding edge only), since
-  the repository's own flags (`treatPhpDocTypesAsCertain: false` among them) hide errors a reader
-  would get.
+- **Tests of the contract.** `tests/OperationsTest.php` reads `openapi/openapi.json` and checks that
+  its operations (45; 50 since 2026-12-02, above) map one to one onto the resources' methods, with
+  the contract's ids, filters, bodies and answers, that each view declares the same methods, and
+  that each method sends its operation. `tests/Types/Fixtures/ResourcesConsumer.php` uses every
+  resource as the README does and passes PHPStan at level max; `Invalid/ResourcesMisuse.php` holds
+  the mistakes PHPStan must report. `tests/Types/ConsumerTypesTest.php` analyses both with a
+  consumer's configuration (`tests/Types/Fixtures/phpstan.neon`: level max and bleeding edge only),
+  since the repository's own flags (`treatPhpDocTypesAsCertain: false` among them) hide errors a
+  reader would get.
 - **README examples.** As in Python, every `php` block of both READMEs is checked:
   `scripts/readme.php` (PHP alone, `composer readme:generate|check`) writes each one to
   `tests/Examples/Readme/{es,en}_NN.php`, in a namespace of its own, with the variables it reads

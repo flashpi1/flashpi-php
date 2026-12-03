@@ -48,6 +48,10 @@ final class RetriesTest extends TestCase
         yield '403 credits_frozen' => [403, 'credits_frozen', PermissionDeniedException::class];
         yield '404' => [404, 'not_found', NotFoundException::class];
         yield '409' => [409, 'sequential_already_used', ConflictException::class];
+        yield '409 certificate_in_use' => [409, 'certificate_in_use', ConflictException::class];
+        yield '409 export_in_progress' => [409, 'export_in_progress', ConflictException::class];
+        yield '409 export_not_ready' => [409, 'export_not_ready', ConflictException::class];
+        yield '410 export_expired' => [410, 'export_expired', ApiException::class];
         yield '413' => [413, 'payload_too_large', ApiException::class];
         yield '422' => [422, 'validation_failed', UnprocessableEntityException::class];
     }

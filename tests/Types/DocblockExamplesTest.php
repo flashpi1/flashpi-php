@@ -37,6 +37,7 @@ final class DocblockExamplesTest extends TestCase
     {
         $places = array_map(static fn(Block $block): string => $block->readme, self::examples());
         self::assertContains('src/Resources/Certificates.php', $places);
+        self::assertContains('src/Resources/Exports.php', $places);
         self::assertContains('src/Resources/IssuerOnboardings.php', $places);
         self::assertContains('src/Webhooks.php', $places);
         self::assertContains('src/Page.php', $places);

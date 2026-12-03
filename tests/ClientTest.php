@@ -202,6 +202,8 @@ final class ClientTest extends TestCase
             $client->invoices,
             $client->invoices->withResponse(),
             $client->documents,
+            $client->exports,
+            $client->exports->withResponse(),
             $client->issuers,
             $client->issuers->establishments->emissionPoints,
             $client->issuers->certificates->withResponse(),

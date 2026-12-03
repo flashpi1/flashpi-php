@@ -122,8 +122,8 @@ final class Issuers extends Resource
     /**
      * Deletes an issuer that has no documents and no certificates, with its establishments,
      * emission points and issuer-scoped API keys. Otherwise a ConflictException with the error
-     * code `resource_in_use`: certificates cannot be deleted, so an issuer that ever had a .p12
-     * (one from an issuer onboarding too) stays.
+     * code `resource_in_use`: a deleted certificate keeps its public data, so an issuer that ever
+     * had a .p12 (one from an issuer onboarding too) stays.
      *
      * @param RequestOptions $options
      *

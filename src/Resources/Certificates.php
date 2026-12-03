@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Flashpi\Resources;
 
+use Flashpi\Exception\ConflictException;
 use Flashpi\Exception\FlashpiException;
+use Flashpi\Exception\NotFoundException;
+use Flashpi\Exception\PermissionDeniedException;
 use Flashpi\Internal\CertificateForm;
 use Flashpi\Internal\Path;
 use Flashpi\Internal\RequestSpec;
@@ -91,6 +94,41 @@ final class Certificates extends Resource
     {
         /** @var Certificate $certificate */
         $certificate = $this->send(new RequestSpec('GET', Path::of('/v1/issuers/{}/certificates/{}', $issuerId, $certificateId), options: $options));
+
+        return $certificate;
+    }
+
+    /**
+     * Deletes a certificate: its .p12 and password are erased at once, every stored copy, and it
+     * never signs again. Returns the certificate with the status `deleted` and its `deletedAt`;
+     * its public data (subject, serial number, fingerprint, validity) stays, so the documents it
+     * signed stay explainable, and its revocation is no longer checked. Documents created
+     * afterwards fail with `certificate_required` until another certificate is accepted: to
+     * replace a signature, upload the new one first. Raises the event `certificate.deleted`.
+     * Deleting a deleted certificate changes nothing.
+     *
+     * A ConflictException with the error code `certificate_in_use` while documents are being
+     * signed with it or while it is still `processing`: try again in a few minutes. A certificate
+     * of an issuer onboarding (`allModes`) signs live documents too: once the issuer has live
+     * documents, deleting it needs an `fp_live_` key (a PermissionDeniedException with
+     * `live_key_required`). A 503 `service_unavailable` means it is deleted but its .p12 is not
+     * erased yet: the SDK retries it like any 5xx, and deleting it again finishes it. A 404 is a
+     * NotFoundException, on a retry too: a deleted certificate is answered again, so a 404 means
+     * it does not exist.
+     *
+     * @param RequestOptions $options
+     *
+     * @return Certificate
+     *
+     * @throws ConflictException
+     * @throws NotFoundException
+     * @throws PermissionDeniedException
+     * @throws FlashpiException
+     */
+    public function delete(string $issuerId, string $certificateId, array $options = []): array
+    {
+        /** @var Certificate $certificate */
+        $certificate = $this->send(new RequestSpec('DELETE', Path::of('/v1/issuers/{}/certificates/{}', $issuerId, $certificateId), options: $options, keepsDeleted: true));
 
         return $certificate;
     }

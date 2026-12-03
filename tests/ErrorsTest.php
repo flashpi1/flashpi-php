@@ -49,6 +49,7 @@ final class ErrorsTest extends TestCase
         yield '403' => [403, PermissionDeniedException::class];
         yield '404' => [404, NotFoundException::class];
         yield '409' => [409, ConflictException::class];
+        yield '410' => [410, ApiException::class];
         yield '413' => [413, ApiException::class];
         yield '422' => [422, UnprocessableEntityException::class];
         yield '429' => [429, RateLimitException::class];
