@@ -13,7 +13,7 @@ use Flashpi\Types\ApiTypes;
 use Flashpi\Types\SdkTypes;
 
 /**
- * Events: what happened to documents, certificates and email sending, newest first
+ * Events: what happened to documents, certificates, email sending and exports, newest first
  * (`$flashpi->events`).
  *
  * @phpstan-import-type Event from ApiTypes

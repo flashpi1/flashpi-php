@@ -61,6 +61,10 @@ final class OperationsTest extends TestCase
         'documentsGetXml' => 'documents.xml',
         'documentsGetPdf' => 'documents.pdf',
         'documentsSendEmail' => 'documents.sendEmail',
+        'exportsCreate' => 'exports.create',
+        'exportsList' => 'exports.list',
+        'exportsGet' => 'exports.get',
+        'exportsDownload' => 'exports.downloadLink',
         'webhookEndpointsCreate' => 'webhookEndpoints.create',
         'webhookEndpointsList' => 'webhookEndpoints.list',
         'webhookEndpointsGet' => 'webhookEndpoints.get',
@@ -91,7 +95,7 @@ final class OperationsTest extends TestCase
         $mapped = array_keys(self::OPERATIONS);
         sort($mapped);
         self::assertSame($ids, $mapped);
-        self::assertCount(45, $ids);
+        self::assertCount(50, $ids);
         self::assertSame(array_values(self::OPERATIONS), array_values(array_unique(self::OPERATIONS)));
     }
 
