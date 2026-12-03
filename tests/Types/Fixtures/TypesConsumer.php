@@ -252,6 +252,10 @@ final class TypesConsumer
             'export_in_progress' => 'Wait for the export of this issuer that is being built.',
             'export_not_ready' => 'Wait for the export.completed webhook.',
             'export_expired' => 'Create another export.',
+            'certificate_required' => 'Upload the issuer\'s .p12, or wait until Flashpi accepts it, then issue again.',
+            'certificate_expired', 'certificate_revoked' => 'Upload a valid certificate, then issue again.',
+            'certificate_not_yet_valid' => 'Issue once the certificate is valid, or upload one valid now.',
+            'certificate_blocked' => 'Try again later, or upload another certificate.',
             default => null,
         };
     }
@@ -265,6 +269,11 @@ final class TypesConsumer
             'demo_issuer_free_text_not_allowed' => 'Leave out the additional fields with the demo issuer.',
             'demo_issuer_description_too_long' => 'Keep descriptions to 291 characters with the demo issuer.',
             'certificate_ruc_missing' => 'Use a certificate that states the RUC or the cédula.',
+            'final_consumer_limit_exceeded' => 'Identify the buyer: a final consumer invoice totals at most USD 50.00.',
+            'modified_document_not_authorized' => 'Credit an authorized invoice only.',
+            'date_mismatch' => 'Send the issue date of the invoice.',
+            'final_consumer_invoice' => 'A final consumer invoice cannot be credited since 2026.',
+            'credit_exceeds_invoice' => 'Credit at most what is left of the invoice.',
             default => null,
         };
     }

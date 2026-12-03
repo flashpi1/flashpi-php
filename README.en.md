@@ -173,23 +173,44 @@ try {
 }
 ```
 
-| Class (`Flashpi\Exception`)    | Status | Example `errorCode`s                                                      |
-| ------------------------------ | ------ | ------------------------------------------------------------------------- |
-| `BadRequestException`          | 400    | `malformed_json`, `invalid_idempotency_key`                               |
-| `AuthenticationException`      | 401    | `authentication_required`, `invalid_api_key`                              |
-| `ApiException`                 | 402    | `insufficient_credits`                                                    |
-| `PermissionDeniedException`    | 403    | `key_read_only`, `key_scope_mismatch`, `ip_not_allowed`, `credits_frozen` |
-| `NotFoundException`            | 404    | `not_found`                                                               |
-| `ConflictException`            | 409    | `sequential_already_used`, `ride_not_available`, `certificate_in_use`     |
-| `ApiException`                 | 410    | `export_expired`                                                          |
-| `UnprocessableEntityException` | 422    | `validation_failed`, `total_mismatch`                                     |
-| `RateLimitException`           | 429    | `demo_issuer_quota_exceeded`, `account_email_limit_reached`               |
-| `InternalServerException`      | 5xx    | `internal_error`                                                          |
-| `ConnectionException`          | —      | no answer (network); `TimeoutException` when it timed out                 |
+| Class (`Flashpi\Exception`)    | Status | Example `errorCode`s                                                                          |
+| ------------------------------ | ------ | --------------------------------------------------------------------------------------------- |
+| `BadRequestException`          | 400    | `malformed_json`, `invalid_idempotency_key`                                                   |
+| `AuthenticationException`      | 401    | `authentication_required`, `invalid_api_key`                                                  |
+| `ApiException`                 | 402    | `insufficient_credits`                                                                        |
+| `PermissionDeniedException`    | 403    | `key_read_only`, `key_scope_mismatch`, `ip_not_allowed`, `credits_frozen`                     |
+| `NotFoundException`            | 404    | `not_found`                                                                                   |
+| `ConflictException`            | 409    | `sequential_already_used`, `certificate_required`, `ride_not_available`, `certificate_in_use` |
+| `ApiException`                 | 410    | `export_expired`                                                                              |
+| `UnprocessableEntityException` | 422    | `validation_failed`, `total_mismatch`                                                         |
+| `RateLimitException`           | 429    | `demo_issuer_quota_exceeded`, `account_email_limit_reached`                                   |
+| `InternalServerException`      | 5xx    | `internal_error`                                                                              |
+| `ConnectionException`          | —      | no answer (network); `TimeoutException` when it timed out                                     |
 
 All of them extend `FlashpiException`. Some errors carry extra members in `$error->problem`, such
 as `documentId`, `limit`, `resetsAt` or `rideStatus`. For Spanish messages:
 `new Flashpi(language: 'es')`.
+
+When issuing, a `ConflictException` with `certificate_required`, `certificate_expired`,
+`certificate_not_yet_valid`, `certificate_blocked` or `certificate_revoked` means the issuer has no
+certificate that can sign in your key's mode (none accepted, or the reason of the newest one).
+Nothing was created and no sequential was used, and the SDK does not retry it: upload a valid
+certificate (or wait until Flashpi accepts the one it is verifying; a blocked one is checked again
+every hour), then issue again.
+
+A `validation_failed` lists in `$error->errors` every field that breaks an SRI rule, all together;
+each one's `message` gives the value that applies:
+
+| `code`                             | Field                        | What to do                                                                                                       |
+| ---------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `final_consumer_limit_exceeded`    | `customer.idType`            | An invoice to a final consumer totals at most USD 50.00 (VAT included): identify the buyer.                      |
+| `modified_document_not_authorized` | `modifiedDocument.number`    | The invoice is not authorized (the message gives its status): a credit note only modifies an authorized invoice. |
+| `date_mismatch`                    | `modifiedDocument.issueDate` | Send the invoice's issue date, the one in the message.                                                           |
+| `final_consumer_invoice`           | `modifiedDocument.number`    | Since 1 January 2026, an invoice to a final consumer cannot be corrected with a credit note.                     |
+| `credit_exceeds_invoice`           | `modifiedDocument.number`    | The credit notes would exceed the invoice's total: credit at most what the message says.                         |
+
+The last four apply to a credit note on an invoice Flashpi issued (the same issuer, mode and
+number, in your account); an invoice issued in another system is not checked.
 
 ## Retries and idempotency
 
@@ -428,8 +449,8 @@ echo $certificate['status'], ' ', $certificate['deletedAt'] ?? '', "\n"; // dele
 ```
 
 Its public data (subject, serial number, fingerprint, validity) stays, so the documents it signed
-stay explainable. The issuer cannot sign until another certificate is accepted: documents issued
-meanwhile end `failed` with `certificate_required`, so upload the new certificate first when you
+stay explainable. The issuer cannot sign until another certificate is accepted: issuing throws a
+`ConflictException` with `certificate_required`, so upload the new certificate first when you
 replace one. While documents are being signed with it, or while it is still `processing`, it
 throws a `ConflictException` with `certificate_in_use`: try again in a few minutes. A 503
 `service_unavailable` means it is deleted but its .p12 is not erased yet: the SDK retries it, and
