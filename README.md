@@ -451,9 +451,9 @@ echo $certificate['status'], ' ', $certificate['deletedAt'] ?? '', "\n"; // dele
 ```
 
 Sus datos públicos (sujeto, número de serie, huella, vigencia) quedan, así que los comprobantes que
-firmó siguen explicables. El emisor no puede firmar hasta que se acepte otro certificado: un
-comprobante emitido mientras tanto termina `failed` con `certificate_required`, así que, si
-reemplazas una firma, sube primero la nueva. Mientras hay comprobantes firmándose con él, o si aún
+firmó siguen explicables. El emisor no puede firmar hasta que se acepte otro certificado: emitir
+lanza una `ConflictException` con `certificate_required`, así que, si reemplazas una firma, sube
+primero la nueva. Mientras hay comprobantes firmándose con él, o si aún
 está en `processing`, lanza una `ConflictException` con `certificate_in_use`: intenta de nuevo en
 unos minutos. Un 503 `service_unavailable` significa que ya está eliminado pero su .p12 aún no se
 borró: el SDK lo reintenta, y eliminarlo de nuevo lo termina. Flashpi envía el evento

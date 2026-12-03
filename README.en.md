@@ -449,8 +449,8 @@ echo $certificate['status'], ' ', $certificate['deletedAt'] ?? '', "\n"; // dele
 ```
 
 Its public data (subject, serial number, fingerprint, validity) stays, so the documents it signed
-stay explainable. The issuer cannot sign until another certificate is accepted: documents issued
-meanwhile end `failed` with `certificate_required`, so upload the new certificate first when you
+stay explainable. The issuer cannot sign until another certificate is accepted: issuing throws a
+`ConflictException` with `certificate_required`, so upload the new certificate first when you
 replace one. While documents are being signed with it, or while it is still `processing`, it
 throws a `ConflictException` with `certificate_in_use`: try again in a few minutes. A 503
 `service_unavailable` means it is deleted but its .p12 is not erased yet: the SDK retries it, and

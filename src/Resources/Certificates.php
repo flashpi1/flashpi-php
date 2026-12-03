@@ -102,9 +102,10 @@ final class Certificates extends Resource
      * Deletes a certificate: its .p12 and password are erased at once, every stored copy, and it
      * never signs again. Returns the certificate with the status `deleted` and its `deletedAt`;
      * its public data (subject, serial number, fingerprint, validity) stays, so the documents it
-     * signed stay explainable, and its revocation is no longer checked. Documents created
-     * afterwards fail with `certificate_required` until another certificate is accepted: to
-     * replace a signature, upload the new one first. Raises the event `certificate.deleted`.
+     * signed stay explainable, and its revocation is no longer checked. Until another
+     * certificate is accepted, issuing throws a ConflictException with `certificate_required`,
+     * and documents created before and not signed yet fail with that code: to replace a
+     * signature, upload the new one first. Raises the event `certificate.deleted`.
      * Deleting a deleted certificate changes nothing.
      *
      * A ConflictException with the error code `certificate_in_use` while documents are being
