@@ -114,6 +114,7 @@ final class GeneratorTest extends TestCase
             'emissionPointsList',
             'establishmentsList',
             'eventsList',
+            'exportsList',
             'issuersList',
             'webhookEndpointsDeliveriesList',
             'webhookEndpointsList',
@@ -132,10 +133,10 @@ final class GeneratorTest extends TestCase
     public function testEventsAreAUnionDiscriminatedByType(): void
     {
         $aliases = self::aliases();
-        self::assertSame('DocumentEvent|CertificateEvent|AccountEvent', self::alias($aliases, 'Event'));
+        self::assertSame('DocumentEvent|CertificateEvent|AccountEvent|ExportEvent', self::alias($aliases, 'Event'));
         $event = self::object(self::schemas()['Event'] ?? null);
         $mapping = self::object(self::object($event['discriminator'] ?? null)['mapping'] ?? null);
-        self::assertCount(26, $mapping);
+        self::assertCount(29, $mapping);
         foreach ($mapping as $type => $target) {
             $member = substr(self::text($target), \strlen('#/components/schemas/'));
             self::assertStringContainsString("'{$type}'", self::flat(self::alias($aliases, $member . 'Type')));
