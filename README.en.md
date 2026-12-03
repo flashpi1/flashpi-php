@@ -5,8 +5,9 @@ Ecuador's SRI.
 
 [Español](https://github.com/flashpi1/flashpi-php/blob/main/README.md)
 
-- The 45 operations of the API: the six document types, documents (XML, RIDE PDF, email),
-  issuers with establishments, emission points and .p12 certificates, webhooks and events.
+- The 50 operations of the API: the six document types, documents (XML, RIDE PDF, email),
+  issuers with establishments, emission points and .p12 certificates, bulk exports, webhooks and
+  events.
 - Requests and answers are arrays with the API's keys, typed with PHPStan array shapes generated
   from the API's OpenAPI document, so your editor and PHPStan know every field.
 - Safe retries: every issuing request carries an `Idempotency-Key`, so a retry never issues a
@@ -179,7 +180,8 @@ try {
 | `ApiException`                 | 402    | `insufficient_credits`                                                    |
 | `PermissionDeniedException`    | 403    | `key_read_only`, `key_scope_mismatch`, `ip_not_allowed`, `credits_frozen` |
 | `NotFoundException`            | 404    | `not_found`                                                               |
-| `ConflictException`            | 409    | `sequential_already_used`, `ride_not_available`                           |
+| `ConflictException`            | 409    | `sequential_already_used`, `ride_not_available`, `certificate_in_use`     |
+| `ApiException`                 | 410    | `export_expired`                                                          |
 | `UnprocessableEntityException` | 422    | `validation_failed`, `total_mismatch`                                     |
 | `RateLimitException`           | 429    | `demo_issuer_quota_exceeded`, `account_email_limit_reached`               |
 | `InternalServerException`      | 5xx    | `internal_error`                                                          |
@@ -416,6 +418,64 @@ certificate. Instead,
 a certificate for the mode of the key you use only (test or live). An accepted certificate lists
 what to fix in `warnings`: `ruc_mismatch` is a test certificate that is not for the issuer's RUC,
 which signs test documents only.
+
+To **delete a certificate**, `delete()` erases its .p12 and its password at once and returns the
+certificate with the status `deleted` and its `deletedAt`:
+
+```php
+$certificate = $flashpi->issuers->certificates->delete($issuerId, $certificateId);
+echo $certificate['status'], ' ', $certificate['deletedAt'] ?? '', "\n"; // deleted 2026-12-02T...
+```
+
+Its public data (subject, serial number, fingerprint, validity) stays, so the documents it signed
+stay explainable. The issuer cannot sign until another certificate is accepted: documents issued
+meanwhile end `failed` with `certificate_required`, so upload the new certificate first when you
+replace one. While documents are being signed with it, or while it is still `processing`, it
+throws a `ConflictException` with `certificate_in_use`: try again in a few minutes. A 503
+`service_unavailable` means it is deleted but its .p12 is not erased yet: the SDK retries it, and
+deleting it again finishes it. Flashpi sends the `certificate.deleted` event.
+
+## Exports
+
+An export gathers an issuer's documents issued between two dates into a ZIP: the authorized XML
+(`xml/<access key>.xml`) and the RIDE (`pdf/<access key>.pdf`) of each authorized document, plus
+`index.csv`, one row per document of those dates in any status. It takes the documents of the
+key's mode (test or live) and calendar dates in Ecuador, both included (at most one year, none
+after today). Exports are free: they use no credits.
+
+```php
+$export = $flashpi->exports->create([
+    'issuerId' => $issuerId,
+    'issueDateFrom' => '2026-11-01',
+    'issueDateTo' => '2026-11-30',
+]);
+echo $export['status'], "\n"; // 'queued'
+```
+
+Flashpi builds it in the background. To know when it is ready, add `export.completed` and
+`export.failed` to your webhook endpoint's `enabledEvents` (their `data` is the export), or call
+`$flashpi->exports->get($export['id'])`, whose `processedCount` shows the progress; the SDK has
+no method that waits for it. An issuer has at most one export of each mode queued or being built:
+another `create()` meanwhile throws a `ConflictException` with `export_in_progress`.
+`$flashpi->exports->list(['issuerId' => $issuerId])` lists the exports, newest first.
+
+Once it is `completed`, `downloadLink()` returns the link to its ZIP (`url`), when the link stops
+working (`expiresAt`) and the file's name (`filename`). The link works for 5 minutes (a download
+that started finishes): ask for a new one whenever you need it, until the ZIP is deleted 7 days
+after it was built. Fetch it with a plain HTTP request, **without** the `Authorization` header:
+the link carries its own signature and goes straight to storage, which refuses a second kind of
+authentication, and your API key must never go there.
+
+```php
+use GuzzleHttp\Client;
+
+$link = $flashpi->exports->downloadLink($export['id']);
+(new Client())->get($link['url'], ['sink' => $link['filename']]); // a plain client: no API key
+```
+
+Before the export is `completed` (or when it `failed`), `downloadLink()` throws a
+`ConflictException` with `export_not_ready`; once the ZIP is deleted, an `ApiException` (410) with
+`export_expired`.
 
 ## Options
 

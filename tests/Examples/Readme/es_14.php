@@ -13,6 +13,10 @@ declare(strict_types=1);
 namespace Flashpi\Tests\Examples\Readme\Es14;
 
 use Flashpi\Flashpi;
-use GuzzleHttp\Client;
 
-$flashpi = new Flashpi(httpClient: new Client(['proxy' => 'http://proxy.interno:3128']));
+$flashpi = new Flashpi(
+    apiKey: 'fp_test_...', // sin ella, se lee FLASHPI_API_KEY ($_ENV, $_SERVER o getenv())
+    language: 'es', // idioma de los mensajes: 'en' (por defecto) o 'es'
+    timeout: 60, // segundos por intento (con waitForAuthorization, al menos la espera + 15 s)
+    maxRetries: 2, // 0 desactiva los reintentos
+);

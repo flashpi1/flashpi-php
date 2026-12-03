@@ -5,8 +5,9 @@ Ecuador, para PHP.
 
 [English](https://github.com/flashpi1/flashpi-php/blob/main/README.en.md)
 
-- Las 45 operaciones de la API: los seis comprobantes, documentos (XML, RIDE en PDF, correo),
-  emisores con establecimientos, puntos de emisión y certificados .p12, webhooks y eventos.
+- Las 50 operaciones de la API: los seis comprobantes, documentos (XML, RIDE en PDF, correo),
+  emisores con establecimientos, puntos de emisión y certificados .p12, exportaciones masivas,
+  webhooks y eventos.
 - Peticiones y respuestas son arrays con las claves de la API, tipados con formas de arrays de
   PHPStan generadas del documento OpenAPI de la API: tu editor y PHPStan conocen cada campo.
 - Reintentos seguros: cada emisión lleva un `Idempotency-Key`, así un reintento nunca emite dos
@@ -180,7 +181,8 @@ try {
 | `ApiException`                 | 402    | `insufficient_credits`                                                    |
 | `PermissionDeniedException`    | 403    | `key_read_only`, `key_scope_mismatch`, `ip_not_allowed`, `credits_frozen` |
 | `NotFoundException`            | 404    | `not_found`                                                               |
-| `ConflictException`            | 409    | `sequential_already_used`, `ride_not_available`                           |
+| `ConflictException`            | 409    | `sequential_already_used`, `ride_not_available`, `certificate_in_use`     |
+| `ApiException`                 | 410    | `export_expired`                                                          |
 | `UnprocessableEntityException` | 422    | `validation_failed`, `total_mismatch`                                     |
 | `RateLimitException`           | 429    | `demo_issuer_quota_exceeded`, `account_email_limit_reached`               |
 | `InternalServerException`      | 5xx    | `internal_error`                                                          |
@@ -418,6 +420,67 @@ agrega el certificado. En cambio,
 certificado solo para el modo de la clave que usas (pruebas o producción). Un certificado aceptado
 lista en `warnings` lo que conviene corregir: `ruc_mismatch` es un certificado de pruebas que no es
 del RUC del emisor, y solo firma documentos de prueba.
+
+Para **eliminar un certificado**, `delete()` borra de inmediato su .p12 y su contraseña y devuelve
+el certificado con el estado `deleted` y su `deletedAt`:
+
+```php
+$certificate = $flashpi->issuers->certificates->delete($issuerId, $certificateId);
+echo $certificate['status'], ' ', $certificate['deletedAt'] ?? '', "\n"; // deleted 2026-12-02T...
+```
+
+Sus datos públicos (sujeto, número de serie, huella, vigencia) quedan, así que los comprobantes que
+firmó siguen explicables. El emisor no puede firmar hasta que se acepte otro certificado: un
+comprobante emitido mientras tanto termina `failed` con `certificate_required`, así que, si
+reemplazas una firma, sube primero la nueva. Mientras hay comprobantes firmándose con él, o si aún
+está en `processing`, lanza una `ConflictException` con `certificate_in_use`: intenta de nuevo en
+unos minutos. Un 503 `service_unavailable` significa que ya está eliminado pero su .p12 aún no se
+borró: el SDK lo reintenta, y eliminarlo de nuevo lo termina. Flashpi envía el evento
+`certificate.deleted`.
+
+## Exportaciones
+
+Una exportación reúne en un ZIP los comprobantes de un emisor emitidos entre dos fechas: el XML
+autorizado (`xml/<clave de acceso>.xml`) y el RIDE (`pdf/<clave de acceso>.pdf`) de cada
+comprobante autorizado, más un `index.csv` con una fila por cada comprobante de esas fechas, en
+cualquier estado. Toma los comprobantes del modo de la clave (pruebas o producción) y fechas
+calendario de Ecuador, ambas incluidas (como máximo un año y ninguna posterior a hoy). Las
+exportaciones son gratuitas: no usan créditos.
+
+```php
+$export = $flashpi->exports->create([
+    'issuerId' => $issuerId,
+    'issueDateFrom' => '2026-11-01',
+    'issueDateTo' => '2026-11-30',
+]);
+echo $export['status'], "\n"; // 'queued'
+```
+
+Flashpi la prepara en segundo plano. Para saber cuándo está lista, agrega `export.completed` y
+`export.failed` a los `enabledEvents` de tu endpoint de webhooks (su `data` es la exportación), o
+consulta `$flashpi->exports->get($export['id'])`, cuyo `processedCount` muestra el avance; el SDK
+no trae un método que espere por ella. Cada emisor tiene como máximo una exportación de cada modo
+en cola o en preparación: otro `create()` mientras tanto lanza una `ConflictException` con
+`export_in_progress`. `$flashpi->exports->list(['issuerId' => $issuerId])` lista las
+exportaciones, de la más reciente a la más antigua.
+
+Cuando está `completed`, `downloadLink()` devuelve el enlace a su ZIP (`url`), cuándo deja de
+funcionar (`expiresAt`) y el nombre del archivo (`filename`). El enlace funciona durante 5 minutos
+(una descarga que ya empezó termina): pide otro cada vez que lo necesites, hasta que el ZIP se
+elimine, 7 días después de preparado. Descárgalo con una petición HTTP simple, **sin** el
+encabezado `Authorization`: el enlace lleva su propia firma y va directo al almacenamiento, que
+rechaza una segunda forma de autenticación, y tu clave de API nunca debe llegar ahí.
+
+```php
+use GuzzleHttp\Client;
+
+$link = $flashpi->exports->downloadLink($export['id']);
+(new Client())->get($link['url'], ['sink' => $link['filename']]); // un cliente simple: sin clave de API
+```
+
+Antes de que la exportación esté `completed` (o si quedó `failed`), `downloadLink()` lanza una
+`ConflictException` con `export_not_ready`; cuando el ZIP ya se eliminó, una `ApiException` (410)
+con `export_expired`.
 
 ## Opciones
 
