@@ -5,7 +5,7 @@ Ecuador, para PHP.
 
 [English](https://github.com/flashpi1/flashpi-php/blob/main/README.en.md)
 
-- Las 50 operaciones de la API: los seis comprobantes, documentos (XML, RIDE en PDF, correo),
+- Las 54 operaciones de la API: los seis comprobantes, documentos (XML, RIDE en PDF, correo),
   emisores con establecimientos, puntos de emisión y certificados .p12, exportaciones masivas,
   webhooks y eventos.
 - Peticiones y respuestas son arrays con las claves de la API, tipados con formas de arrays de
@@ -441,6 +441,26 @@ agrega el certificado. En cambio,
 certificado solo para el modo de la clave que usas (pruebas o producción). Un certificado aceptado
 lista en `warnings` lo que conviene corregir: `ruc_mismatch` es un certificado de pruebas que no es
 del RUC del emisor, y solo firma documentos de prueba.
+
+Para **pedirle la firma a su titular** (un trabajador, un cliente) sin que el .p12 ni la contraseña
+pasen por tus servidores, crea un enlace del emisor y compártelo:
+
+```php
+$link = $flashpi->issuers->certificateUploadLinks->create($issuerId);
+echo $link['url'] ?? '', "\n"; // compártelo: solo viene en esta respuesta
+```
+
+Esa persona sube su firma en una página de Flashpi, sin crear un usuario, y acepta una autorización
+que puedes leer después en `authorization`. El enlace dura 7 días, sirve para una firma del RUC de
+ese emisor, en el modo de tu clave, y crear otro anula el anterior. Flashpi no guarda `url`: es
+`null` en `get()` y `list()`, y también si se perdió la respuesta y el SDK reintentó. En ese caso,
+crea otro enlace. `$flashpi->issuers->certificateUploadLinks->get($issuerId, $linkId)` te dice en
+qué estado va, y `revoke()` lo anula. Cuando se acepta la firma recibes `certificate.verified` o
+`certificate.pending`.
+
+Flashpi te avisa antes de que **venza una firma**: el evento `certificate.expiring` llega 30 y 7
+días antes, y `certificate.expired` cuando vence. `$event['data']['validUntil']` es la fecha. No hay
+aviso si el emisor ya tiene otra firma que dura más.
 
 Para **eliminar un certificado**, `delete()` borra de inmediato su .p12 y su contraseña y devuelve
 el certificado con el estado `deleted` y su `deletedAt`:

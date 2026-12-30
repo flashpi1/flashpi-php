@@ -12,7 +12,8 @@ declare(strict_types=1);
 
 namespace Flashpi\Tests\Examples\Readme\En17;
 
-use Flashpi\Flashpi;
-use GuzzleHttp\Client;
+$flashpi = \Flashpi\Tests\Examples\Readme\Context::flashpi();
+$documentId = \Flashpi\Tests\Examples\Readme\Context::documentId();
 
-$flashpi = new Flashpi(httpClient: new Client(['proxy' => 'http://proxy.internal:3128']));
+$result = $flashpi->documents->withResponse()->get($documentId);
+echo $result->data['status'], ' ', $result->response->getStatusCode(), ' ', $result->requestId, "\n";

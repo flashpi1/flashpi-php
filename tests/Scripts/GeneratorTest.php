@@ -109,6 +109,7 @@ final class GeneratorTest extends TestCase
         $operations = array_keys($queries);
         sort($operations);
         self::assertSame([
+            'certificateUploadLinksList',
             'certificatesList',
             'documentsList',
             'emissionPointsList',
@@ -136,7 +137,7 @@ final class GeneratorTest extends TestCase
         self::assertSame('DocumentEvent|CertificateEvent|AccountEvent|ExportEvent', self::alias($aliases, 'Event'));
         $event = self::object(self::schemas()['Event'] ?? null);
         $mapping = self::object(self::object($event['discriminator'] ?? null)['mapping'] ?? null);
-        self::assertCount(29, $mapping);
+        self::assertCount(31, $mapping);
         foreach ($mapping as $type => $target) {
             $member = substr(self::text($target), \strlen('#/components/schemas/'));
             self::assertStringContainsString("'{$type}'", self::flat(self::alias($aliases, $member . 'Type')));

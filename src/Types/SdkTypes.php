@@ -30,6 +30,7 @@ use Psr\Http\Message\StreamInterface;
  * @phpstan-import-type AccountEventType from ApiTypes
  * @phpstan-import-type CertificateEventType from ApiTypes
  * @phpstan-import-type CertificatesListQuery from ApiTypes
+ * @phpstan-import-type CertificateUploadLinksListQuery from ApiTypes
  * @phpstan-import-type DocumentEnvironment from ApiTypes
  * @phpstan-import-type DocumentEventType from ApiTypes
  * @phpstan-import-type DocumentsListQuery from ApiTypes
@@ -73,6 +74,7 @@ use Psr\Http\Message\StreamInterface;
  * @phpstan-type EstablishmentListParams EstablishmentsListQuery
  * @phpstan-type EmissionPointListParams EmissionPointsListQuery
  * @phpstan-type CertificateListParams CertificatesListQuery
+ * @phpstan-type CertificateUploadLinkListParams CertificateUploadLinksListQuery
  * @phpstan-type WebhookEndpointListParams WebhookEndpointsListQuery
  * @phpstan-type ExportListParams ExportsListQuery
  * @phpstan-type CertificateUpload array{

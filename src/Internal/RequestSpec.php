@@ -44,9 +44,10 @@ final class RequestSpec
      *                              created the document, so the call returns
      *                              GET /v1/documents/{documentId} instead of failing.
      * @param bool $keepsDeleted For a DELETE of a resource the API keeps once deleted, and answers
-     *                           again when deleted again (a certificate): a 404 on a retry means
-     *                           it does not exist, so it is thrown as on a first attempt, rather
-     *                           than counted as done like the DELETEs that answer no content.
+     *                           again when deleted again (a certificate, or a link to upload
+     *                           one): a 404 on a retry means it does not exist, so it is thrown
+     *                           as on a first attempt, rather than counted as done like the
+     *                           DELETEs that answer no content.
      */
     public function __construct(
         public readonly string $method,

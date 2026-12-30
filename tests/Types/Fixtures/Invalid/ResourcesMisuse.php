@@ -34,6 +34,7 @@ final class ResourcesMisuse
         $flashpi->exports->create(['issuerId' => 'id', 'issueDateFrom' => '2026-11-01']);
         $flashpi->exports->list(['status' => 'done']);
         $flashpi->issuers->certificates->delete('id');
+        $flashpi->issuers->certificateUploadLinks->revoke('id');
         $flashpi->invoices->withResponse()->create($note);
         $pdf = $flashpi->documents->pdf('id');
         echo \strlen($pdf['xml']);

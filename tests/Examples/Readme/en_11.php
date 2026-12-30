@@ -14,7 +14,6 @@ namespace Flashpi\Tests\Examples\Readme\En11;
 
 $flashpi = \Flashpi\Tests\Examples\Readme\Context::flashpi();
 $issuerId = \Flashpi\Tests\Examples\Readme\Context::issuerId();
-$certificateId = \Flashpi\Tests\Examples\Readme\Context::certificateId();
 
-$certificate = $flashpi->issuers->certificates->delete($issuerId, $certificateId);
-echo $certificate['status'], ' ', $certificate['deletedAt'] ?? '', "\n"; // deleted 2026-12-02T...
+$link = $flashpi->issuers->certificateUploadLinks->create($issuerId);
+echo $link['url'] ?? '', "\n"; // share it: only this response has it

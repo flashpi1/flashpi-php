@@ -12,7 +12,11 @@ declare(strict_types=1);
 
 namespace Flashpi\Tests\Examples\Readme\Es15;
 
-$flashpi = \Flashpi\Tests\Examples\Readme\Context::flashpi();
-$documentId = \Flashpi\Tests\Examples\Readme\Context::documentId();
+use Flashpi\Flashpi;
 
-$document = $flashpi->documents->get($documentId, ['timeout' => 10, 'language' => 'es', 'correlationId' => 'pedido-42']);
+$flashpi = new Flashpi(
+    apiKey: 'fp_test_...', // sin ella, se lee FLASHPI_API_KEY ($_ENV, $_SERVER o getenv())
+    language: 'es', // idioma de los mensajes: 'en' (por defecto) o 'es'
+    timeout: 60, // segundos por intento (con waitForAuthorization, al menos la espera + 15 s)
+    maxRetries: 2, // 0 desactiva los reintentos
+);

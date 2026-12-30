@@ -17,8 +17,9 @@ use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * `$flashpi->issuers`, with its establishments, emission points and certificates (Python:
- * tests/test_resources.py's cases and TestIssuers). The uploads are in CertificateUploadsTest.
+ * `$flashpi->issuers`, with its establishments, emission points, certificates and the links to
+ * upload one (Python: tests/test_resources.py's cases and TestIssuers). The uploads are in
+ * CertificateUploadsTest.
  */
 final class IssuersTest extends TestCase
 {
@@ -29,6 +30,8 @@ final class IssuersTest extends TestCase
     private const POINT = 'pt_1';
 
     private const CERTIFICATE = 'cert_1';
+
+    private const LINK = 'lnk_1';
 
     private const P12 = "\x30\x82\x01\x02";
 
@@ -59,6 +62,11 @@ final class IssuersTest extends TestCase
         yield 'issuers.certificates.list' => ['issuers.certificates.list', [self::ISSUER], 'GET', "{$issuer}/certificates", null, Replies::page([])];
         yield 'issuers.certificates.get' => ['issuers.certificates.get', [self::ISSUER, self::CERTIFICATE], 'GET', "{$issuer}/certificates/" . self::CERTIFICATE, null, Replies::json([])];
         yield 'issuers.certificates.delete' => ['issuers.certificates.delete', [self::ISSUER, self::CERTIFICATE], 'DELETE', "{$issuer}/certificates/" . self::CERTIFICATE, null, Replies::json(['status' => 'deleted'])];
+        $links = "{$issuer}/certificate-upload-links";
+        yield 'issuers.certificateUploadLinks.create' => ['issuers.certificateUploadLinks.create', [self::ISSUER], 'POST', $links, null, Replies::json(self::link(), 201)];
+        yield 'issuers.certificateUploadLinks.list' => ['issuers.certificateUploadLinks.list', [self::ISSUER], 'GET', $links, null, Replies::page([])];
+        yield 'issuers.certificateUploadLinks.get' => ['issuers.certificateUploadLinks.get', [self::ISSUER, self::LINK], 'GET', "{$links}/" . self::LINK, null, Replies::json(self::link(['url' => null]))];
+        yield 'issuers.certificateUploadLinks.revoke' => ['issuers.certificateUploadLinks.revoke', [self::ISSUER, self::LINK], 'DELETE', "{$links}/" . self::LINK, null, Replies::json(self::link(['url' => null, 'status' => 'revoked']))];
     }
 
     /**
@@ -98,6 +106,7 @@ final class IssuersTest extends TestCase
         yield 'establishments' => ['issuers.establishments.list', [self::ISSUER]];
         yield 'emission points' => ['issuers.establishments.emissionPoints.list', [self::ISSUER, self::ESTABLISHMENT]];
         yield 'certificates' => ['issuers.certificates.list', [self::ISSUER]];
+        yield 'certificate upload links' => ['issuers.certificateUploadLinks.list', [self::ISSUER]];
     }
 
     /**
@@ -223,6 +232,68 @@ final class IssuersTest extends TestCase
         self::assertSame(204, $result->response->getStatusCode());
     }
 
+    public function testCreatesALinkWithItsUrlWhichARetryAfterALostAnswerDoesNotHave(): void
+    {
+        $created = self::link();
+        $api = self::api([
+            Replies::json($created, 201),
+            Replies::networkError('socket hang up'),
+            Replies::json(self::link(['url' => null]), 201),
+        ]);
+        $links = $api->client->issuers->certificateUploadLinks;
+        self::assertSame($created, $links->create(self::ISSUER));
+
+        // Flashpi does not keep the url: the repeated Idempotency-Key gets the same link without it.
+        $retried = $links->create(self::ISSUER);
+        self::assertSame(self::LINK, $retried['id']);
+        self::assertArrayHasKey('url', $retried);
+        self::assertNull($retried['url']);
+        self::assertCount(3, $api->sent);
+        // The retry repeats the lost attempt's key, and each create() has its own.
+        self::assertSame($api->request(1)->getHeaderLine('idempotency-key'), $api->request(2)->getHeaderLine('idempotency-key'));
+        self::assertNotSame($api->request(0)->getHeaderLine('idempotency-key'), $api->request(1)->getHeaderLine('idempotency-key'));
+    }
+
+    public function testReadsTheAuthorizationTheHolderOfALinkAccepted(): void
+    {
+        $authorization = [
+            'acceptedAt' => '2026-12-31T10:00:00.000Z',
+            'version' => '2026-12-30',
+            'text' => 'Autorizo a Ofertas S.A. a guardar esta firma.',
+            'ipAddress' => '203.0.113.7',
+        ];
+        $api = self::api([Replies::json(self::link([
+            'status' => 'used',
+            'url' => null,
+            'attemptsLeft' => 9,
+            'certificateId' => self::CERTIFICATE,
+            'authorization' => $authorization,
+            'usedAt' => '2026-12-31T10:00:20.000Z',
+        ]))]);
+        $link = $api->client->issuers->certificateUploadLinks->get(self::ISSUER, self::LINK);
+        self::assertSame('used', $link['status']);
+        self::assertSame(self::CERTIFICATE, $link['certificateId']);
+        self::assertSame($authorization, $link['authorization']);
+    }
+
+    public function testRevokesALinkAndReturnsItRevoked(): void
+    {
+        $revoked = self::link(['status' => 'revoked', 'url' => null, 'revokedAt' => '2026-12-30T16:00:00.000Z']);
+        $api = self::api([Replies::json($revoked)]);
+        self::assertSame($revoked, $api->client->issuers->certificateUploadLinks->revoke(self::ISSUER, self::LINK));
+        self::assertSentOnly($api, 'DELETE', '/v1/issuers/' . self::ISSUER . '/certificate-upload-links/' . self::LINK);
+    }
+
+    #[DataProvider('lostAnswers')]
+    public function testThrowsNotFoundWhenARetriedLinkRevokeIsAnswered404(string $lost): void
+    {
+        // The API keeps a revoked link and answers it again: a 404 means it does not exist.
+        $api = self::lostThen404($lost);
+        $error = self::throws(NotFoundException::class, static fn() => $api->client->issuers->certificateUploadLinks->revoke(self::ISSUER, self::LINK));
+        self::assertSame('not_found', $error->errorCode);
+        self::assertCount(2, $api->sent);
+    }
+
     public function testRaisesLiveKeyRequiredAsPermissionDenied(): void
     {
         $api = self::api([Replies::problem(403, 'live_key_required')]);
@@ -238,6 +309,7 @@ final class IssuersTest extends TestCase
         self::throws(FlashpiException::class, static fn() => $api->client->issuers->get(''), '/^Missing id in \/v1\/issuers\/\{id\}: got \'\'$/');
         self::throws(FlashpiException::class, static fn() => $api->client->issuers->certificates->upload(' ', ['file' => self::P12, 'password' => 'x']), '/certificates/');
         self::throws(FlashpiException::class, static fn() => $api->client->issuers->certificates->delete(self::ISSUER, ''), '/certificates/');
+        self::throws(FlashpiException::class, static fn() => $api->client->issuers->certificateUploadLinks->revoke(self::ISSUER, ''), '/certificate-upload-links/');
         self::assertSame([], $api->sent);
     }
 
@@ -250,6 +322,32 @@ final class IssuersTest extends TestCase
         $first = $lost === 'timeout' ? Replies::timeoutAfter($clock, 1) : Replies::problem(503, 'service_unavailable');
 
         return self::api([$first, Replies::problem(404, 'not_found')], [], $clock);
+    }
+
+    /**
+     * A certificate upload link as the API returns it when it is created.
+     *
+     * @param array<string, mixed> $changes
+     *
+     * @return array<string, mixed>
+     */
+    private static function link(array $changes = []): array
+    {
+        return [
+            'id' => self::LINK,
+            'issuerId' => self::ISSUER,
+            'environment' => 'live',
+            'status' => 'active',
+            'url' => 'https://flashpi.com.ec/app/certificate-upload#token=t0k3n',
+            'attemptsLeft' => 10,
+            'certificateId' => null,
+            'authorization' => null,
+            'expiresAt' => '2027-01-06T15:00:00.000Z',
+            'usedAt' => null,
+            'revokedAt' => null,
+            'createdAt' => '2026-12-30T15:00:00.000Z',
+            ...$changes,
+        ];
     }
 
     /**

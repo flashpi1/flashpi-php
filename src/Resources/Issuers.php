@@ -37,6 +37,9 @@ final class Issuers extends Resource
     /** The .p12 certificates of an issuer. */
     public readonly Certificates $certificates;
 
+    /** Links that let the holder of an issuer's signature upload it on a Flashpi page. */
+    public readonly CertificateUploadLinks $certificateUploadLinks;
+
     /**
      * @internal Built by the client.
      */
@@ -45,6 +48,7 @@ final class Issuers extends Resource
         parent::__construct($engine);
         $this->establishments = new Establishments($engine);
         $this->certificates = new Certificates($engine);
+        $this->certificateUploadLinks = new CertificateUploadLinks($engine);
     }
 
     /**

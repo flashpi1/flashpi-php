@@ -360,7 +360,8 @@ final class WebhooksTest extends TestCase
     }
 
     /**
-     * Events of exports and of a deleted certificate, each with its `data` as the API sends it.
+     * Events of exports and of a certificate that was deleted, expires soon or expired, each with
+     * its `data` as the API sends it.
      *
      * @return iterable<string, array{string, array<string, mixed>}>
      */
@@ -395,13 +396,13 @@ final class WebhooksTest extends TestCase
             'completedAt' => null,
             'expiresAt' => null,
         ]];
-        yield 'certificate.deleted' => ['certificate.deleted', [
+        $certificate = [
             'id' => '019a1b2c-3d4e-7f60-8a1b-2c3d4e5f6a7c',
             'issuerId' => '01a13eca-2e80-7c3d-9f21-5b8e4a6d0c17',
             'environment' => 'live',
             'allModes' => true,
-            'status' => 'deleted',
-            'usable' => false,
+            'status' => 'accepted',
+            'usable' => true,
             'subject' => 'CN=PANADERIA FLASHPI',
             'issuedBy' => 'CN=AUTORIDAD DE CERTIFICACION',
             'serialNumber' => '01ab',
@@ -412,17 +413,25 @@ final class WebhooksTest extends TestCase
             'revocation' => null,
             'rejection' => null,
             'warnings' => [],
-            'deletedAt' => '2026-12-02T15:04:05.000Z',
+            'deletedAt' => null,
             'createdAt' => '2026-11-01T00:00:00.000Z',
             'updatedAt' => '2026-12-02T15:04:05.000Z',
+        ];
+        yield 'certificate.deleted' => ['certificate.deleted', [
+            ...$certificate,
+            'status' => 'deleted',
+            'usable' => false,
+            'deletedAt' => '2026-12-02T15:04:05.000Z',
         ]];
+        yield 'certificate.expiring' => ['certificate.expiring', $certificate];
+        yield 'certificate.expired' => ['certificate.expired', [...$certificate, 'usable' => false]];
     }
 
     /**
      * @param array<string, mixed> $data
      */
     #[DataProvider('exportAndCertificateEvents')]
-    public function testUnwrapsTheEventsOfExportsAndDeletedCertificates(string $type, array $data): void
+    public function testUnwrapsTheEventsOfExportsAndCertificates(string $type, array $data): void
     {
         $sent = ['id' => '01a14082-3c1d-7f0e-8b2a-6d5e4f3a2b10', 'type' => $type, 'environment' => 'live', 'createdAt' => '2026-12-02T15:05:00.000Z', 'data' => $data];
         $body = json_encode($sent, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES);

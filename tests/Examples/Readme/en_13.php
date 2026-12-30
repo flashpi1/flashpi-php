@@ -12,10 +12,12 @@ declare(strict_types=1);
 
 namespace Flashpi\Tests\Examples\Readme\En13;
 
-use GuzzleHttp\Client;
-
 $flashpi = \Flashpi\Tests\Examples\Readme\Context::flashpi();
-$export = \Flashpi\Tests\Examples\Readme\Context::export();
+$issuerId = \Flashpi\Tests\Examples\Readme\Context::issuerId();
 
-$link = $flashpi->exports->downloadLink($export['id']);
-(new Client())->get($link['url'], ['sink' => $link['filename']]); // a plain client: no API key
+$export = $flashpi->exports->create([
+    'issuerId' => $issuerId,
+    'issueDateFrom' => '2026-11-01',
+    'issueDateTo' => '2026-11-30',
+]);
+echo $export['status'], "\n"; // 'queued'
