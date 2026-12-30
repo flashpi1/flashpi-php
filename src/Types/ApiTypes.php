@@ -76,6 +76,8 @@ namespace Flashpi\Types;
  *     |'certificate.revoked'
  *     |'certificate.reactivated'
  *     |'certificate.deleted'
+ *     |'certificate.expiring'
+ *     |'certificate.expired'
  * @phpstan-type CertificateList array{
  *     data: list<Certificate>,
  *     pagination: Pagination,
@@ -95,6 +97,41 @@ namespace Flashpi\Types;
  *     |'untrusted_certificate_chain'
  * @phpstan-type CertificateRevocationStatus 'good'|'pending'|'blocked'|'revoked'
  * @phpstan-type CertificateStatus 'processing'|'accepted'|'rejected'|'deleted'
+ * @phpstan-type CertificateUploadAuthorization array{
+ *     acceptedAt: string,
+ *     version: string,
+ *     text: string,
+ *     ipAddress: string|null,
+ * }
+ * @phpstan-type CertificateUploadLink array{
+ *     id: string,
+ *     issuerId: string,
+ *     environment: CertificateUploadLinkEnvironment,
+ *     status: CertificateUploadLinkStatus,
+ *     url: string|null,
+ *     attemptsLeft: int,
+ *     certificateId: string|null,
+ *     authorization: CertificateUploadAuthorization|null,
+ *     expiresAt: string,
+ *     usedAt: string|null,
+ *     revokedAt: string|null,
+ *     createdAt: string,
+ * }
+ * @phpstan-type CertificateUploadLinkEnvironment 'test'|'live'
+ * @phpstan-type CertificateUploadLinkList array{
+ *     data: list<CertificateUploadLink>,
+ *     pagination: Pagination,
+ * }
+ * @phpstan-type CertificateUploadLinkStatus 'active'
+ *     |'verifying'
+ *     |'used'
+ *     |'expired'
+ *     |'revoked'
+ *     |'attempts_exhausted'
+ * @phpstan-type CertificateUploadLinksListQuery array{
+ *     limit?: int,
+ *     cursor?: string,
+ * }
  * @phpstan-type CertificateWarning array{
  *     code: CertificateWarningCode,
  *     message: string,
@@ -233,6 +270,8 @@ namespace Flashpi\Types;
  *     |'certificate.revoked'
  *     |'certificate.reactivated'
  *     |'certificate.deleted'
+ *     |'certificate.expiring'
+ *     |'certificate.expired'
  *     |'document.ride.generated'
  *     |'document.ride.failed'
  *     |'document.email.sent'
@@ -612,6 +651,8 @@ namespace Flashpi\Types;
  *     |'certificate.revoked'
  *     |'certificate.reactivated'
  *     |'certificate.deleted'
+ *     |'certificate.expiring'
+ *     |'certificate.expired'
  *     |'document.ride.generated'
  *     |'document.ride.failed'
  *     |'document.email.sent'
@@ -649,6 +690,8 @@ namespace Flashpi\Types;
  *     |'certificate.revoked'
  *     |'certificate.reactivated'
  *     |'certificate.deleted'
+ *     |'certificate.expiring'
+ *     |'certificate.expired'
  *     |'document.ride.generated'
  *     |'document.ride.failed'
  *     |'document.email.sent'
@@ -1011,6 +1054,8 @@ namespace Flashpi\Types;
  *     |'certificate.revoked'
  *     |'certificate.reactivated'
  *     |'certificate.deleted'
+ *     |'certificate.expiring'
+ *     |'certificate.expired'
  *     |'document.ride.generated'
  *     |'document.ride.failed'
  *     |'document.email.sent'
@@ -1123,6 +1168,8 @@ namespace Flashpi\Types;
  *     |'certificate.revoked'
  *     |'certificate.reactivated'
  *     |'certificate.deleted'
+ *     |'certificate.expiring'
+ *     |'certificate.expired'
  *     |'document.ride.generated'
  *     |'document.ride.failed'
  *     |'document.email.sent'
@@ -1154,6 +1201,8 @@ namespace Flashpi\Types;
  *     |'certificate.revoked'
  *     |'certificate.reactivated'
  *     |'certificate.deleted'
+ *     |'certificate.expiring'
+ *     |'certificate.expired'
  *     |'document.ride.generated'
  *     |'document.ride.failed'
  *     |'document.email.sent'
@@ -1203,6 +1252,8 @@ namespace Flashpi\Types;
  *     |'certificate.revoked'
  *     |'certificate.reactivated'
  *     |'certificate.deleted'
+ *     |'certificate.expiring'
+ *     |'certificate.expired'
  *     |'document.ride.generated'
  *     |'document.ride.failed'
  *     |'document.email.sent'
@@ -1271,6 +1322,8 @@ namespace Flashpi\Types;
  *     |'certificate.revoked'
  *     |'certificate.reactivated'
  *     |'certificate.deleted'
+ *     |'certificate.expiring'
+ *     |'certificate.expired'
  *     |'document.ride.generated'
  *     |'document.ride.failed'
  *     |'document.email.sent'
