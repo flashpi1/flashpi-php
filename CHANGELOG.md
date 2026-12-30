@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/flashpi1/flashpi-php/compare/v0.4.1...v0.5.0) (2026-12-30)
+
+
+### Features
+
+* links to ask an issuer's holder for the signature, and the events before it expires ([f5fa801](https://github.com/flashpi1/flashpi-php/commit/f5fa801164b649354ad1eed88cdef32349f81dbd))
+* links to ask an issuer's holder for the signature, and the events before it expires ([dbd8c47](https://github.com/flashpi1/flashpi-php/commit/dbd8c47e35de0fdc330e24f7457477a4b331062c))
+
 ## [0.4.1](https://github.com/flashpi1/flashpi-php/compare/v0.4.0...v0.4.1) (2026-12-03)
 
 
