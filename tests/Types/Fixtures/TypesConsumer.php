@@ -12,6 +12,8 @@ use Flashpi\Types\SdkTypes;
  * tests, at level max: all of it must pass. Its counterpart, Invalid/TypesMisuse.php, must not.
  *
  * @phpstan-import-type Certificate from ApiTypes
+ * @phpstan-import-type CertificateUploadLink from ApiTypes
+ * @phpstan-import-type CreateWebhookEndpoint from ApiTypes
  * @phpstan-import-type CreateInvoice from ApiTypes
  * @phpstan-import-type Document from ApiTypes
  * @phpstan-import-type ErrorCode from ApiTypes
@@ -21,6 +23,7 @@ use Flashpi\Types\SdkTypes;
  * @phpstan-import-type IssuerOnboarding from ApiTypes
  * @phpstan-import-type Status from ApiTypes
  * @phpstan-import-type DocumentListParams from SdkTypes
+ * @phpstan-import-type EventListParams from SdkTypes
  * @phpstan-import-type EventType from SdkTypes
  * @phpstan-import-type ExportListParams from SdkTypes
  * @phpstan-import-type Problem from SdkTypes
@@ -118,8 +121,24 @@ final class TypesConsumer
             // Narrowed to a CertificateEvent.
             return $event['data']['deletedAt'];
         }
+        if ($event['type'] === 'certificate.expiring' || $event['type'] === 'certificate.expired') {
+            return "The signature of {$event['data']['issuerId']} lasts until " . ($event['data']['validUntil'] ?? 'an unknown date');
+        }
 
         return null;
+    }
+
+    /**
+     * @param CertificateUploadLink $link
+     */
+    public static function linkStatus(array $link): string
+    {
+        return match ($link['status']) {
+            'active' => "{$link['attemptsLeft']} uploads left until {$link['expiresAt']}",
+            'verifying' => 'Flashpi is checking the certificate',
+            'used' => 'Authorized on ' . ($link['authorization']['acceptedAt'] ?? 'an unknown date'),
+            'expired', 'revoked', 'attempts_exhausted' => 'Create another link',
+        };
     }
 
     /**
@@ -149,6 +168,16 @@ final class TypesConsumer
     public static function exportEventTypes(): array
     {
         return ['export.completed', 'export.failed', 'certificate.deleted'];
+    }
+
+    /**
+     * @return array{list<EventType>, CreateWebhookEndpoint, EventListParams}
+     */
+    public static function expiryEventTypes(): array
+    {
+        $types = ['certificate.expiring', 'certificate.expired'];
+
+        return [$types, ['url' => 'https://example.com/webhooks/flashpi', 'enabledEvents' => $types], ['type' => 'certificate.expiring']];
     }
 
     /**

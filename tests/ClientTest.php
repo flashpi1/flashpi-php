@@ -207,6 +207,8 @@ final class ClientTest extends TestCase
             $client->issuers,
             $client->issuers->establishments->emissionPoints,
             $client->issuers->certificates->withResponse(),
+            $client->issuers->certificateUploadLinks,
+            $client->issuers->certificateUploadLinks->withResponse(),
             $client->issuerOnboardings,
             $client->webhookEndpoints->deliveries->withResponse(),
             $client->events,

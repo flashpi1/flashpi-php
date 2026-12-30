@@ -54,6 +54,7 @@ final class ConsumerTypesTest extends TestCase
             [$resources, "'issueDateFrom' => '2026-11-01']", "Array does not have offset 'issueDateTo'."],
             [$resources, "'status' => 'done'", "Offset 'status' ('completed'|'expired'|'failed'|'processing'|'queued') does not accept type 'done'."],
             [$resources, "certificates->delete('id')", 'Method Flashpi\\Resources\\Certificates::delete() invoked with 1 parameter, 2-3 required.'],
+            [$resources, "certificateUploadLinks->revoke('id')", 'Method Flashpi\\Resources\\CertificateUploadLinks::revoke() invoked with 1 parameter, 2-3 required.'],
             [$resources, 'withResponse()->create($note)', 'Parameter #1 $body of method Flashpi\\Resources\\InvoicesWithResponse::create() expects'],
             [$resources, "\$pdf['xml']", "Offset 'xml' does not exist on string."],
             [$resources, '$deleted =', 'Result of method Flashpi\\Resources\\Issuers::delete() (void) is used.'],

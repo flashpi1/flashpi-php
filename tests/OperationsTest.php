@@ -48,6 +48,10 @@ final class OperationsTest extends TestCase
         'certificatesList' => 'issuers.certificates.list',
         'certificatesGet' => 'issuers.certificates.get',
         'certificatesDelete' => 'issuers.certificates.delete',
+        'certificateUploadLinksCreate' => 'issuers.certificateUploadLinks.create',
+        'certificateUploadLinksList' => 'issuers.certificateUploadLinks.list',
+        'certificateUploadLinksGet' => 'issuers.certificateUploadLinks.get',
+        'certificateUploadLinksRevoke' => 'issuers.certificateUploadLinks.revoke',
         'issuerOnboardingsCreate' => 'issuerOnboardings.create',
         'issuerOnboardingsGet' => 'issuerOnboardings.get',
         'issuerOnboardingsComplete' => 'issuerOnboardings.complete',
@@ -96,7 +100,7 @@ final class OperationsTest extends TestCase
         $mapped = array_keys(self::OPERATIONS);
         sort($mapped);
         self::assertSame($ids, $mapped);
-        self::assertCount(50, $ids);
+        self::assertCount(54, $ids);
         self::assertSame(array_values(self::OPERATIONS), array_values(array_unique(self::OPERATIONS)));
     }
 
@@ -298,7 +302,8 @@ final class OperationsTest extends TestCase
     /**
      * A DELETE retried after a lost answer and answered 404 counts as done only when it answers
      * no content. One that answers the resource is of a resource the API keeps once deleted (a
-     * certificate, answered again when deleted again): that 404 means it does not exist.
+     * certificate or a link to upload one, answered again when deleted again): that 404 means it
+     * does not exist.
      */
     #[DataProvider('deleteIds')]
     public function testARetriedDeleteAnswered404IsDoneOnlyWhenItAnswersNoContent(string $id): void

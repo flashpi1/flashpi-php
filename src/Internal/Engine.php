@@ -37,8 +37,9 @@ use Psr\Http\Message\ResponseInterface;
  *   4 s, then 5 s) while the call's time budget lasts, without using up the retries.
  * - A retried document POST answered 422 `idempotency_key_reused` with a `documentId` returns
  *   GET /v1/documents/{documentId}; a retried DELETE answered 404 counts as done (a 204), except
- *   for a resource the API keeps once deleted (`keepsDeleted`: a certificate, which a second
- *   delete answers again), where that 404 means it does not exist and is thrown.
+ *   for a resource the API keeps once deleted (`keepsDeleted`: a certificate or a link to upload
+ *   one, which a second delete answers again), where that 404 means it does not exist and is
+ *   thrown.
  * - One deadline per attempt, from sending it to reading the whole answer.
  *
  * @phpstan-import-type CheckedOptions from Options

@@ -21,6 +21,8 @@ use Flashpi\Types\SdkTypes;
  * counterpart, Invalid/ResourcesMisuse.php, must not pass. It is never run.
  *
  * @phpstan-import-type Certificate from ApiTypes
+ * @phpstan-import-type CertificateUploadAuthorization from ApiTypes
+ * @phpstan-import-type CertificateUploadLink from ApiTypes
  * @phpstan-import-type CompletedIssuerOnboarding from ApiTypes
  * @phpstan-import-type CreateCreditNote from ApiTypes
  * @phpstan-import-type CreateInvoice from ApiTypes
@@ -236,6 +238,30 @@ final class ResourcesConsumer
         echo $deleted['status'], ' ', $deleted['deletedAt'] ?? '', "\n";
 
         return [$fromContents, $certificate, $result, $deleted, $flashpi->issuers->certificates->withResponse()->delete($issuerId, $certificate['id'])];
+    }
+
+    /**
+     * @return array{CertificateUploadLink, list<CertificateUploadLink>, CertificateUploadAuthorization|null, CertificateUploadLink, ApiResponse<CertificateUploadLink>}
+     */
+    public static function certificateUploadLinks(Flashpi $flashpi, string $issuerId): array
+    {
+        $link = $flashpi->issuers->certificateUploadLinks->create($issuerId);
+        if ($link['url'] === null) {
+            // The first answer was lost and the SDK retried: only that one had the url.
+            $link = $flashpi->issuers->certificateUploadLinks->create($issuerId);
+        }
+        echo $link['url'] ?? '', ' ', $link['expiresAt'], "\n";
+        $links = [];
+        foreach ($flashpi->issuers->certificateUploadLinks->list($issuerId, ['limit' => 10]) as $listed) {
+            $links[] = $listed;
+        }
+        $current = $flashpi->issuers->certificateUploadLinks->get($issuerId, $link['id']);
+        if ($current['status'] === 'used' && $current['certificateId'] !== null) {
+            echo $flashpi->issuers->certificates->get($issuerId, $current['certificateId'])['status'], "\n";
+        }
+        $revoked = $flashpi->issuers->certificateUploadLinks->revoke($issuerId, $link['id']);
+
+        return [$link, $links, $current['authorization'], $revoked, $flashpi->issuers->certificateUploadLinks->withResponse()->create($issuerId)];
     }
 
     /**

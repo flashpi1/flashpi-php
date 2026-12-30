@@ -15,5 +15,4 @@ namespace Flashpi\Tests\Examples\Readme\En16;
 $flashpi = \Flashpi\Tests\Examples\Readme\Context::flashpi();
 $documentId = \Flashpi\Tests\Examples\Readme\Context::documentId();
 
-$result = $flashpi->documents->withResponse()->get($documentId);
-echo $result->data['status'], ' ', $result->response->getStatusCode(), ' ', $result->requestId, "\n";
+$document = $flashpi->documents->get($documentId, ['timeout' => 10, 'language' => 'es', 'correlationId' => 'order-42']);

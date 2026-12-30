@@ -5,7 +5,7 @@ Ecuador's SRI.
 
 [Español](https://github.com/flashpi1/flashpi-php/blob/main/README.md)
 
-- The 50 operations of the API: the six document types, documents (XML, RIDE PDF, email),
+- The 54 operations of the API: the six document types, documents (XML, RIDE PDF, email),
   issuers with establishments, emission points and .p12 certificates, bulk exports, webhooks and
   events.
 - Requests and answers are arrays with the API's keys, typed with PHPStan array shapes generated
@@ -439,6 +439,26 @@ certificate. Instead,
 a certificate for the mode of the key you use only (test or live). An accepted certificate lists
 what to fix in `warnings`: `ruc_mismatch` is a test certificate that is not for the issuer's RUC,
 which signs test documents only.
+
+To **ask the holder for the signature** (a worker, a customer) without the .p12 or its password
+going through your servers, create a link for the issuer and share it:
+
+```php
+$link = $flashpi->issuers->certificateUploadLinks->create($issuerId);
+echo $link['url'] ?? '', "\n"; // share it: only this response has it
+```
+
+That person uploads the signature on a Flashpi page, with no user, and accepts an authorization you
+can read later in `authorization`. The link works 7 days and for one signature of that issuer's
+RUC, in the mode of your key, and creating another one revokes it. Flashpi does not keep `url`: it
+is `null` in `get()` and `list()`, and also when the response was lost and the SDK retried. In that
+case, create another link. `$flashpi->issuers->certificateUploadLinks->get($issuerId, $linkId)`
+tells you its status, and `revoke()` revokes it. When the signature is accepted you receive
+`certificate.verified` or `certificate.pending`.
+
+Flashpi tells you before a **signature expires**: the `certificate.expiring` event comes 30 and 7
+days before, and `certificate.expired` when it expires. `$event['data']['validUntil']` is the date.
+There is no notice when the issuer already has another signature that lasts longer.
 
 To **delete a certificate**, `delete()` erases its .p12 and its password at once and returns the
 certificate with the status `deleted` and its `deletedAt`:
